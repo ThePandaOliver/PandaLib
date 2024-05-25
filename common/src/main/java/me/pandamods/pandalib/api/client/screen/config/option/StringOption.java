@@ -1,6 +1,7 @@
 package me.pandamods.pandalib.api.client.screen.config.option;
 
 import me.pandamods.pandalib.api.client.screen.layouts.PLGridLayout;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
@@ -9,7 +10,7 @@ public class StringOption extends AbstractConfigOption<String> {
 
 	public StringOption(Component name) {
 		super(name);
-		inputField = new EditBox(this.minecraft.font, 0, 0, 100, 16, name);
+		inputField = new EditBox(Minecraft.getInstance().font, 0, 0, 100, 16, name);
 	}
 
 	@Override
@@ -27,7 +28,9 @@ public class StringOption extends AbstractConfigOption<String> {
 		PLGridLayout grid = new PLGridLayout().spacing(2);
 		grid.defaultCellSetting().alignVerticallyMiddle();
 
-		grid.addChild(inputField = new EditBox(this.minecraft.font, 0, 0, 150, 16, this.inputField, this.name), 0, 0);
+		grid.addChild(inputField = new EditBox(Minecraft.getInstance().font, 0, 0, 150, 16, this.inputField, this.name), 0, 0);
+		this.inputField.setMaxLength(Integer.MAX_VALUE);
+
 		addActionButtons(grid, 2);
 
 		grid.quickArrange(this::addElement, 0, 0, this.getWidth() - 5, this.getHeight(), 1f, 0.5f);

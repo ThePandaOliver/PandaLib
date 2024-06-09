@@ -7,7 +7,7 @@ import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.fml.ModLoadingContext;
 
 public class PandaLibForgeClient {
-	public static void clientInit() {
+	public static void init() {
 		PandaLibClient.init();
 		ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class, () ->
 				new ConfigScreenHandler.ConfigScreenFactory((minecraft, screen) ->

@@ -19,14 +19,9 @@ import me.pandamods.pandalib.api.config.PandaLibConfig;
 import me.pandamods.test.config.TestConfig;
 import net.fabricmc.api.ModInitializer;
 
-public class PandaLibFabric implements ModInitializer, ModMenuApi {
+public class PandaLibFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         PandaLib.init();
     }
-
-	@Override
-	public ConfigScreenFactory<?> getModConfigScreenFactory() {
-		return screen -> PandaLibConfig.getConfigScreen(screen, TestConfig.class);
-	}
 }

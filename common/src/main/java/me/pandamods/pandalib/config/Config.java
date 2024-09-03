@@ -22,6 +22,6 @@ import java.lang.annotation.Target;
 public @interface Config {
 	String modId();
 	String name();
-	String parentDirectory() default "";
+	String directory() default "";
 	boolean synchronize() default false;
 }

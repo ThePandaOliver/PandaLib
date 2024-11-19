@@ -12,8 +12,22 @@
 
 package me.pandamods.pandalib.networking;
 
+import dev.architectury.platform.Platform;
 import dev.architectury.utils.Env;
 import net.minecraft.world.entity.player.Player;
 
-public record NetworkContext(Player player, Env environment) {
+public class NetworkContext {
+	private final Player player;
+
+	public NetworkContext(Player player) {
+		this.player = player;
+	}
+
+	public Player getPlayer() {
+		return player;
+	}
+
+	public Env getEnvironment() {
+		return Platform.getEnvironment();
+	}
 }

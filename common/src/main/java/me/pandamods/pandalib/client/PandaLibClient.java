@@ -20,7 +20,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.server.packs.PackType;
 
-
 @Environment(EnvType.CLIENT)
 public class PandaLibClient {
     public PandaLibClient() {

@@ -13,9 +13,12 @@
 package me.pandamods.pandalib.platform.services;
 
 import me.pandamods.pandalib.registry.DeferredObject;
+import net.minecraft.core.Registry;
 
 import java.util.function.Supplier;
 
 public interface RegistrationHelper {
 	<T> void register(DeferredObject<? extends T> deferredObject, Supplier<? extends T> supplier);
+	
+	<T> void registerNewRegistry(Registry<T> registry);
 }

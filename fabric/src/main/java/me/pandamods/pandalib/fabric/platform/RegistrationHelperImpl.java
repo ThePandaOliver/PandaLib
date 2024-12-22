@@ -12,13 +12,13 @@
 
 package me.pandamods.pandalib.fabric.platform;
 
-import me.pandamods.pandalib.platform.services.IRegistrationHelper;
+import me.pandamods.pandalib.platform.services.RegistrationHelper;
 import me.pandamods.pandalib.registry.DeferredObject;
 import net.minecraft.core.Registry;
 
 import java.util.function.Supplier;
 
-public class RegistrationHelperImpl implements IRegistrationHelper {
+public class RegistrationHelperImpl implements RegistrationHelper {
 	@Override
 	@SuppressWarnings("unchecked")
 	public <T> void register(DeferredObject<? extends T> deferredObject, Supplier<? extends T> supplier) {

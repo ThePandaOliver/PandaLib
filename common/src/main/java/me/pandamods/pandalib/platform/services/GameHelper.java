@@ -12,12 +12,15 @@
 
 package me.pandamods.pandalib.platform.services;
 
+import dev.architectury.utils.Env;
+
 import java.nio.file.Path;
 
 public interface GameHelper {
 	boolean isDevelopmentEnvironment();
 	boolean isProductionEnvironment();
-	
+
+	Env getEnvironment();
 	boolean isClient();
 	boolean isServer();
 	

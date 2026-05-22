@@ -33,8 +33,10 @@ dependencies {
 		officialMojangMappings()
 		parchment("org.parchmentmc.data:parchment-1.21.10:2025.10.12@zip")
 	})
-	neoForge(libs.neoforge)
 	api(project(":pandalib-base"))
+	neoForge(libs.neoforge)
+
+	api(project(":pandalib-kotlin:neoforge"))
 
 	ksp(libs.autoService.ksp)
 	runtimeOnly(libs.autoService.annotations)
@@ -65,7 +67,7 @@ tasks.processResources {
 
 		"mod_version" to modVersion,
 		"mod_group" to modGroup,
-		"mod_id" to "pandalib-config",
+		"mod_id" to "pandalib-base",
 
 		"mod_name" to modName,
 		"mod_description" to modDescription,

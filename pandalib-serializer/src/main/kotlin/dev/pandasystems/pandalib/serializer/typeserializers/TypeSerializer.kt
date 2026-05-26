@@ -12,5 +12,9 @@
 
 package dev.pandasystems.pandalib.serializer.typeserializers
 
-interface TypeSerializer {
+import dev.pandasystems.pandalib.serializer.JsonElement
+
+interface TypeSerializer<Type : Any> {
+	fun serialize(value: Type): JsonElement
+	fun deserialize(json: JsonElement): Type
 }

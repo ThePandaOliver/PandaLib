@@ -10,6 +10,8 @@ repositories {
 }
 
 dependencies {
+    api(project(":core"))
+
     testImplementation(libs.kotlin.test)
 }
 

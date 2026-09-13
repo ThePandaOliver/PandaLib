@@ -55,6 +55,9 @@ class NeoForgeNetworkManager : NetworkManager {
         require(type.direction == expectedDirection) {
             "Packet '${type.id}' has direction ${type.direction}; expected $expectedDirection."
         }
+        require(type.phase == NetworkPhase.PLAY) {
+            "Packet '${type.id}' has phase ${type.phase}; expected ${NetworkPhase.PLAY}."
+        }
         check(packetTypes[type.id] === type) {
             "Packet '${type.id}' must be registered before it can be sent."
         }
@@ -74,6 +77,9 @@ class NeoForgeNetworkManager : NetworkManager {
         require(type.id !in packetTypes) {
             "A packet is already registered with id '${type.id}'."
         }
+        require(type.phase == NetworkPhase.PLAY) {
+            "Packet '${type.id}' has phase ${type.phase}; expected ${NetworkPhase.PLAY}."
+        }
 
         deferredPacketTypes.register(type) { handler }
         packetTypes[type.id] = type
@@ -90,7 +96,7 @@ class NeoForgeNetworkManager : NetworkManager {
             val payloadCodec = NeoForgePacketPayload.codec(payloadType)
             when (type.direction) {
                 PacketDirection.CLIENT_TO_SERVER -> {
-                    registrar.commonToClient(
+                    registrar.playToServer(
                         payloadType,
                         payloadCodec as StreamCodec<FriendlyByteBuf, NeoForgePacketPayload>
                     ) { payload, context ->
@@ -106,7 +112,7 @@ class NeoForgeNetworkManager : NetworkManager {
                     }
                 }
                 PacketDirection.SERVER_TO_CLIENT -> {
-                    registrar.commonToServer(
+                    registrar.playToClient(
                         payloadType,
                         payloadCodec as StreamCodec<FriendlyByteBuf, NeoForgePacketPayload>
                     ) { payload, context ->

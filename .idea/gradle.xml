@@ -4,13 +4,36 @@
   <component name="GradleSettings">
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
+        <compositeConfiguration>
+          <compositeBuild compositeDefinitionSource="SCRIPT">
+            <builds>
+              <build path="$PROJECT_DIR$/buildSrc" name="buildSrc">
+                <projects>
+                  <project path="$PROJECT_DIR$/buildSrc" />
+                </projects>
+              </build>
+            </builds>
+          </compositeBuild>
+        </compositeConfiguration>
         <option name="externalProjectPath" value="$PROJECT_DIR$" />
         <option name="modules">
           <set>
             <option value="$PROJECT_DIR$" />
-            <option value="$PROJECT_DIR$/common" />
-            <option value="$PROJECT_DIR$/fabric" />
-            <option value="$PROJECT_DIR$/neoforge" />
+            <option value="$PROJECT_DIR$/buildSrc" />
+            <option value="$PROJECT_DIR$/config" />
+            <option value="$PROJECT_DIR$/core/common" />
+            <option value="$PROJECT_DIR$/core/fabric" />
+            <option value="$PROJECT_DIR$/core/neoforge" />
+            <option value="$PROJECT_DIR$/networking/common" />
+            <option value="$PROJECT_DIR$/networking/fabric" />
+            <option value="$PROJECT_DIR$/networking/neoforge" />
+            <option value="$PROJECT_DIR$/pandalib/common" />
+            <option value="$PROJECT_DIR$/pandalib/fabric" />
+            <option value="$PROJECT_DIR$/pandalib/neoforge" />
+            <option value="$PROJECT_DIR$/ui/common" />
+            <option value="$PROJECT_DIR$/ui/fabric" />
+            <option value="$PROJECT_DIR$/ui/hotreload" />
+            <option value="$PROJECT_DIR$/ui/neoforge" />
           </set>
         </option>
         <option name="resolveExternalAnnotations" value="true" />

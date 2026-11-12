@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "pandalib_test",
+	"version": "1.0.0",
+	"name": "PandaLib Test",
+	"description": "Test mod for PandaLib",
+	"entrypoints": {
+		"main": [
+			"dev.pandasystems.pandalib.testmod.fabric.FabricTestMod"
+		],
+		"client": [
+			"dev.pandasystems.pandalib.testmod.fabric.FabricClientTestMod"
+		]
+	},
+	"depends": {
+		"fabricloader": "*",
+		"fabric-api": "*",
+		"minecraft": "*"
+	}
+}

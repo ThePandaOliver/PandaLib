@@ -15,6 +15,26 @@ plugins {
 
 rootProject.name = "PandaLib"
 
-include("common")
-include("fabric")
-include("neoforge")
+fun includeSubproject(name: String, dir: String) {
+	include(name)
+	project(name).projectDir = file(dir)
+}
+
+includeSubproject(":pandalib-config", "config")
+
+includeSubproject(":pandalib-core-common", "core/common")
+includeSubproject(":pandalib-core-fabric", "core/fabric")
+includeSubproject(":pandalib-core-neoforge", "core/neoforge")
+
+includeSubproject(":pandalib-networking-common", "networking/common")
+includeSubproject(":pandalib-networking-fabric", "networking/fabric")
+includeSubproject(":pandalib-networking-neoforge", "networking/neoforge")
+
+includeSubproject(":pandalib-ui-common", "ui/common")
+includeSubproject(":pandalib-ui-fabric", "ui/fabric")
+includeSubproject(":pandalib-ui-neoforge", "ui/neoforge")
+includeSubproject(":pandalib-ui-hotreload", "ui/hotreload")
+
+includeSubproject(":pandalib-common", "pandalib/common")
+includeSubproject(":pandalib-fabric", "pandalib/fabric")
+includeSubproject(":pandalib-neoforge", "pandalib/neoforge")

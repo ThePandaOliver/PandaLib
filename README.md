@@ -16,27 +16,27 @@ The library is written in Kotlin, and some APIs might not be fully supported by 
 ### Current Features:
 
 - Config API
-	- Premade formats: JSON
+  - Premade formats: JSON
+- Jetpack Compose like UI API
 - Networking API
-	- Play phase support
+  - Play phase support
+  - Configuration phase support
 - Embedded libraries
 	- Embedded Kotlin libraries
-		- Kotlin Standard Library v2.3.0
-		- Reflect v2.3.0
-		- Coroutines v1.10.2
-		- Serialization v1.9.0
+		- Kotlin Standard Library v2.4.21
+		- Reflect v2.4.21
+		- Coroutines v1.11.0
+		- Serialization v1.13.0
           - Json
           - Cbor
-		- IO v0.8.2
+		- IO v0.9.3
           - Bytestring
-		- DateTime v0.7.1
+		- DateTime v0.8.0
 
 ### Future Features:
 
 - Config Serializers (TOML, YAML, XML, Properties)
 - Config Menu API
-- Class Handles and Wrappers (In development)
-- Networking Configuration phase support
 - Common Config Synchronization
 - Wiki / Docs
 

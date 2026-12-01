@@ -1,5 +1,7 @@
 package dev.pandasystems.pandalib.ui.surface
 
+import dev.pandasystems.pandalib.ui.input.MouseButtons
+import dev.pandasystems.pandalib.ui.input.Keys
 import dev.pandasystems.pandalib.ui.animation.UiFrameClock
 import dev.pandasystems.pandalib.ui.components.container.syncContainerSlotPositions
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
@@ -106,10 +108,15 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 
 	override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
 		val activeHost = host
-		if (activeHost != null && hoveredSlot == null) {
+		val isBackButton = event.button() == MouseButtons.BACK
+		// Back button is dispatched even over slots, since slots never use it
+		if (activeHost != null && (hoveredSlot == null || isBackButton)) {
 			if (inputDispatcher.dispatchMouseClicked(activeHost.rootNode, event, doubleClick)) {
 				return true
 			}
+		}
+		if (isBackButton && activeHost?.navigationRegistry?.dispatchBack() == true) {
+			return true
 		}
 		return super.mouseClicked(event, doubleClick)
 	}
@@ -145,6 +152,14 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 		}
 		if (activeHost != null && keyInput.isTab) {
 			if (focusManager.moveFocus(activeHost.rootNode, forward = !keyInput.hasShiftDown)) {
+				return true
+			}
+		}
+		if (activeHost != null) {
+			if (keyInput.isEscape && activeHost.navigationRegistry.dispatchClose()) {
+				return true
+			}
+			if (keyInput.hasAltDown && keyInput.key == Keys.LEFT && activeHost.navigationRegistry.dispatchBack()) {
 				return true
 			}
 		}

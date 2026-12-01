@@ -1,5 +1,7 @@
 package dev.pandasystems.pandalib.ui.components.interactive
 
+import dev.pandasystems.pandalib.ui.input.MouseButtons
+import dev.pandasystems.pandalib.ui.input.Keys
 import com.mojang.blaze3d.platform.cursor.CursorTypes
 import dev.pandasystems.pandalib.ui.components.display.Text
 import dev.pandasystems.pandalib.ui.components.layout.Box
@@ -71,11 +73,11 @@ fun UiScope.Slider(
 					if (!enabled || !event.isDown) return@onKeyEvent false
 					val stepFraction = if (steps > 0) 1f / (steps + 1) else 0.05f
 					when (event.key) {
-						KeyInputEvent.KEY_LEFT -> {
+						Keys.LEFT -> {
 							applyNormalized(fraction - stepFraction)
 							true
 						}
-						KeyInputEvent.KEY_RIGHT -> {
+						Keys.RIGHT -> {
 							applyNormalized(fraction + stepFraction)
 							true
 						}
@@ -90,7 +92,7 @@ fun UiScope.Slider(
 						val usableWidth = (bounds.width - SLIDER_HANDLE_WIDTH).coerceAtLeast(1)
 						when (event) {
 							is PointerEvent.Press -> {
-								if (event.button == 0) {
+								if (event.button == MouseButtons.LEFT) {
 									dragging = true
 									val norm = ((event.x - (bounds.left + SLIDER_HANDLE_WIDTH / 2.0)) / usableWidth).toFloat()
 									applyNormalized(norm)
@@ -100,7 +102,7 @@ fun UiScope.Slider(
 								}
 							}
 							is PointerEvent.Drag -> {
-								if (dragging && event.button == 0) {
+								if (dragging && event.button == MouseButtons.LEFT) {
 									val norm = ((event.x - (bounds.left + SLIDER_HANDLE_WIDTH / 2.0)) / usableWidth).toFloat()
 									applyNormalized(norm)
 									true
@@ -109,7 +111,7 @@ fun UiScope.Slider(
 								}
 							}
 							is PointerEvent.Release -> {
-								if (dragging && event.button == 0) {
+								if (dragging && event.button == MouseButtons.LEFT) {
 									dragging = false
 									if (playReleaseSound) UiSoundFeedback.playClick()
 									true

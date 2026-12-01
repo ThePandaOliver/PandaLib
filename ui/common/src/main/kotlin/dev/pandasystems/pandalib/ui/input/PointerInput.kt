@@ -101,9 +101,9 @@ fun Modifier.clickable(
 	onPointerEvent = { event, bounds ->
 		if (!enabled) return@PointerInputModifier false
 		when (event) {
-			is PointerEvent.Press -> event.button == 0
+			is PointerEvent.Press -> event.button == MouseButtons.LEFT
 			is PointerEvent.Release -> {
-				if (event.button == 0 && bounds.contains(event.x, event.y)) {
+				if (event.button == MouseButtons.LEFT && bounds.contains(event.x, event.y)) {
 					if (playClickSound) {
 						UiSoundFeedback.playClick()
 					}

@@ -21,6 +21,8 @@ class CompositionHost(
 	private val rootJob = SupervisorJob()
 	internal val coroutineScope: CoroutineScope = CoroutineScope(coroutineContext + rootJob)
 
+	val navigationRegistry: NavigationHandlerRegistry = NavigationHandlerRegistry()
+
 	val rootNode: UiNode = UiNode(
 		typeKey = RootTypeKey,
 		measurePolicy = RootMeasurePolicy
@@ -31,6 +33,7 @@ class CompositionHost(
 		host = this,
 		depth = 0
 	).apply {
+		locals = mapOf(LocalNavigationRegistry to navigationRegistry)
 		contentBlock = content
 	}
 
@@ -97,6 +100,7 @@ class CompositionHost(
 		pendingSideEffects.clear()
 		rootScope.dispose()
 		rootNode.detach()
+		navigationRegistry.clear()
 		coroutineScope.cancel()
 	}
 

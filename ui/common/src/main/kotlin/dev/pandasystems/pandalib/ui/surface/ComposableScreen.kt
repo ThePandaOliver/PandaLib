@@ -1,5 +1,7 @@
 package dev.pandasystems.pandalib.ui.surface
 
+import dev.pandasystems.pandalib.ui.input.MouseButtons
+import dev.pandasystems.pandalib.ui.input.Keys
 import dev.pandasystems.pandalib.ui.animation.UiFrameClock
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
 import dev.pandasystems.pandalib.ui.dsl.UiScope
@@ -87,6 +89,9 @@ open class ComposableScreen(
 		if (inputDispatcher.dispatchMouseClicked(activeHost.rootNode, event, doubleClick)) {
 			return true
 		}
+		if (event.button() == MouseButtons.BACK && activeHost.navigationRegistry.dispatchBack()) {
+			return true
+		}
 		return super.mouseClicked(event, doubleClick)
 	}
 
@@ -121,6 +126,14 @@ open class ComposableScreen(
 		}
 		if (keyInput.isTab) {
 			if (focusManager.moveFocus(activeHost.rootNode, forward = !keyInput.hasShiftDown)) {
+				return true
+			}
+		}
+		if (activeHost != null) {
+			if (keyInput.isEscape && activeHost.navigationRegistry.dispatchClose()) {
+				return true
+			}
+			if (keyInput.hasAltDown && keyInput.key == Keys.LEFT && activeHost.navigationRegistry.dispatchBack()) {
 				return true
 			}
 		}

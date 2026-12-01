@@ -1,5 +1,7 @@
 package dev.pandasystems.pandalib.ui.components.interactive
 
+import dev.pandasystems.pandalib.ui.input.MouseButtons
+import dev.pandasystems.pandalib.ui.input.Keys
 import com.mojang.blaze3d.platform.cursor.CursorTypes
 import dev.pandasystems.pandalib.ui.components.layout.Box
 import dev.pandasystems.pandalib.ui.dsl.UiScope
@@ -142,7 +144,7 @@ fun UiScope.TextField(
 						if (!enabled) return@pointerInput false
 						when (event) {
 							is PointerEvent.Press -> {
-								if (event.button == 0) {
+								if (event.button == MouseButtons.LEFT) {
 									controller.draggingSelection = true
 									val idx = findIndexAtX(event.x - bounds.left)
 									setCursorPos(idx, extendSelection = false)
@@ -152,7 +154,7 @@ fun UiScope.TextField(
 								}
 							}
 							is PointerEvent.Drag -> {
-								if (controller.draggingSelection && event.button == 0) {
+								if (controller.draggingSelection && event.button == MouseButtons.LEFT) {
 									val idx = findIndexAtX(event.x - bounds.left)
 									setCursorPos(idx, extendSelection = true)
 									true
@@ -161,7 +163,7 @@ fun UiScope.TextField(
 								}
 							}
 							is PointerEvent.Release -> {
-								if (controller.draggingSelection && event.button == 0) {
+								if (controller.draggingSelection && event.button == MouseButtons.LEFT) {
 									controller.draggingSelection = false
 									true
 								} else {
@@ -177,25 +179,25 @@ fun UiScope.TextField(
 					val shift = event.hasShiftDown
 					val ctrl = event.hasControlDown
 					when (event.key) {
-						KeyInputEvent.KEY_LEFT -> {
+						Keys.LEFT -> {
 							val next = if (ctrl) findWordBoundaryLeft(value, cursor) else cursor - 1
 							setCursorPos(next, shift)
 							true
 						}
-						KeyInputEvent.KEY_RIGHT -> {
+						Keys.RIGHT -> {
 							val next = if (ctrl) findWordBoundaryRight(value, cursor) else cursor + 1
 							setCursorPos(next, shift)
 							true
 						}
-						KeyInputEvent.KEY_HOME -> {
+						Keys.HOME -> {
 							setCursorPos(0, shift)
 							true
 						}
-						KeyInputEvent.KEY_END -> {
+						Keys.END -> {
 							setCursorPos(value.length, shift)
 							true
 						}
-						KeyInputEvent.KEY_BACKSPACE -> {
+						Keys.BACKSPACE -> {
 							if (hasSelection()) {
 								replaceSelection("")
 							} else if (cursor > 0) {
@@ -207,7 +209,7 @@ fun UiScope.TextField(
 							}
 							true
 						}
-						KeyInputEvent.KEY_DELETE -> {
+						Keys.DELETE -> {
 							if (hasSelection()) {
 								replaceSelection("")
 							} else if (cursor < value.length) {
@@ -217,7 +219,7 @@ fun UiScope.TextField(
 							}
 							true
 						}
-						KeyInputEvent.KEY_A -> {
+						Keys.A -> {
 							if (ctrl) {
 								selectionAnchor = 0
 								cursor = value.length
@@ -226,20 +228,20 @@ fun UiScope.TextField(
 								true
 							}
 						}
-						KeyInputEvent.KEY_C -> {
+						Keys.C -> {
 							if (ctrl && hasSelection()) {
 								clipboard.setText(value.substring(selStart(), selEnd()))
 							}
 							true
 						}
-						KeyInputEvent.KEY_X -> {
+						Keys.X -> {
 							if (ctrl && hasSelection()) {
 								clipboard.setText(value.substring(selStart(), selEnd()))
 								replaceSelection("")
 							}
 							true
 						}
-						KeyInputEvent.KEY_V -> {
+						Keys.V -> {
 							if (ctrl) {
 								val pasted = StringUtil.filterText(clipboard.getText())
 								if (pasted.isNotEmpty()) {

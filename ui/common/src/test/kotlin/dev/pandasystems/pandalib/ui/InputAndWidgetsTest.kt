@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.ui
 
+import dev.pandasystems.pandalib.ui.input.Keys
 import com.mojang.blaze3d.platform.cursor.CursorType
 import dev.pandasystems.pandalib.ui.components.display.Text
 import dev.pandasystems.pandalib.ui.components.interactive.Button
@@ -15,7 +16,13 @@ import dev.pandasystems.pandalib.ui.components.layout.Spacer
 import dev.pandasystems.pandalib.ui.components.layout.rememberLazyListState
 import dev.pandasystems.pandalib.ui.components.layout.rememberScrollState
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
+import dev.pandasystems.pandalib.ui.dsl.LocalNavigationRegistry
+import dev.pandasystems.pandalib.ui.dsl.NavigationHandlerRegistry
+import dev.pandasystems.pandalib.ui.dsl.compositionLocalOf
+import dev.pandasystems.pandalib.ui.input.BackHandler
 import dev.pandasystems.pandalib.ui.input.CharInputEvent
+import dev.pandasystems.pandalib.ui.input.CloseHandler
+import dev.pandasystems.pandalib.ui.input.DismissHandler
 import dev.pandasystems.pandalib.ui.input.FocusManager
 import dev.pandasystems.pandalib.ui.input.InputDispatcher
 import dev.pandasystems.pandalib.ui.input.KeyInputEvent
@@ -231,7 +238,7 @@ class InputAndWidgetsTest {
 
 		// Tab focus to button and press Enter
 		assertTrue(focusManager.moveFocus(host.rootNode, forward = true))
-		assertTrue(focusManager.dispatchKeyEvent(KeyInputEvent(KeyInputEvent.KEY_ENTER, 0, 0, isDown = true)))
+		assertTrue(focusManager.dispatchKeyEvent(KeyInputEvent(Keys.ENTER, 0, 0, isDown = true)))
 		assertEquals(2, clicks)
 
 		// Click checkbox at (8, 28)
@@ -279,13 +286,13 @@ class InputAndWidgetsTest {
 		host.layout(200, 200)
 
 		// Backspace deletes '!'
-		assertTrue(focusManager.dispatchKeyEvent(KeyInputEvent(KeyInputEvent.KEY_BACKSPACE, 0, 0, isDown = true)))
+		assertTrue(focusManager.dispatchKeyEvent(KeyInputEvent(Keys.BACKSPACE, 0, 0, isDown = true)))
 		assertEquals("Hi", textState.value)
 		host.layout(200, 200)
 
 		// Ctrl+A then Ctrl+V replaces "Hi" with "World"
-		assertTrue(focusManager.dispatchKeyEvent(KeyInputEvent(KeyInputEvent.KEY_A, 0, 2, isDown = true)))
-		assertTrue(focusManager.dispatchKeyEvent(KeyInputEvent(KeyInputEvent.KEY_V, 0, 2, isDown = true)))
+		assertTrue(focusManager.dispatchKeyEvent(KeyInputEvent(Keys.A, 0, 2, isDown = true)))
+		assertTrue(focusManager.dispatchKeyEvent(KeyInputEvent(Keys.V, 0, 2, isDown = true)))
 		assertEquals("World", textState.value)
 
 		host.dispose()
@@ -393,6 +400,113 @@ class InputAndWidgetsTest {
 		assertTrue(focusManager.moveFocus(host.rootNode, forward = true))
 		assertTrue(focusManager.moveFocus(host.rootNode, forward = false))
 		assertEquals(listOf("A", "B", "A"), focusLog)
+
+		host.dispose()
+	}
+	@Test
+	fun `navigation handlers dispatch LIFO, honor enabled, and unregister on removal`() {
+		val log = mutableListOf<String>()
+		var showMenu by mutableStateOf(true)
+		var menuEnabled by mutableStateOf(true)
+
+		val host = CompositionHost {
+			BackHandler { log += "root-back" }
+			CloseHandler { log += "root-close" }
+			if (showMenu) {
+				Box {
+					BackHandler(enabled = menuEnabled) { log += "menu-back" }
+					CloseHandler(enabled = menuEnabled) { log += "menu-close" }
+				}
+			}
+		}
+		val registry = host.navigationRegistry
+
+		assertTrue(registry.dispatchBack())
+		assertTrue(registry.dispatchClose())
+		assertEquals(listOf("menu-back", "menu-close"), log)
+
+		log.clear()
+		menuEnabled = false
+		host.recomposeIfNeeded()
+		registry.dispatchBack()
+		registry.dispatchClose()
+		assertEquals(listOf("root-back", "root-close"), log)
+
+		log.clear()
+		menuEnabled = true
+		host.recomposeIfNeeded()
+		registry.dispatchBack()
+		assertEquals(listOf("menu-back"), log)
+
+		log.clear()
+		showMenu = false
+		host.recomposeIfNeeded()
+		registry.dispatchBack()
+		registry.dispatchClose()
+		assertEquals(listOf("root-back", "root-close"), log)
+
+		host.dispose()
+		assertFalse(registry.dispatchBack())
+		assertFalse(registry.dispatchClose())
+	}
+
+	@Test
+	fun `handler callbacks stay current across recomposition without re-registering`() {
+		val log = mutableListOf<String>()
+		var label by mutableStateOf("a")
+
+		val host = CompositionHost {
+			val current = label
+			BackHandler { log += current }
+		}
+		host.navigationRegistry.dispatchBack()
+		label = "b"
+		host.recomposeIfNeeded()
+		host.navigationRegistry.dispatchBack()
+		assertEquals(listOf("a", "b"), log)
+
+		host.dispose()
+	}
+
+	@Test
+	fun `DismissHandler responds to both back and close`() {
+		var dismissed = 0
+		val host = CompositionHost {
+			DismissHandler { dismissed++ }
+		}
+		assertFalse(CompositionHost { }.navigationRegistry.dispatchBack())
+		assertTrue(host.navigationRegistry.dispatchBack())
+		assertTrue(host.navigationRegistry.dispatchClose())
+		assertEquals(2, dismissed)
+
+		host.dispose()
+	}
+	@Test
+	fun `CompositionLocalProvider scopes values to its subtree, including nested groups`() {
+		val local = compositionLocalOf { "default" }
+		val seen = mutableMapOf<String, String>()
+		val scoped = NavigationHandlerRegistry()
+		var scopedHits = 0
+
+		val host = CompositionHost {
+			seen["outside"] = local.current
+			CompositionLocalProvider(local provides "provided", LocalNavigationRegistry provides scoped) {
+				seen["inside"] = local.current
+				Box {
+					seen["nested"] = local.current
+					BackHandler { scopedHits++ }
+				}
+			}
+			seen["after"] = local.current
+		}
+
+		assertEquals(
+			mapOf("outside" to "default", "inside" to "provided", "nested" to "provided", "after" to "default"),
+			seen
+		)
+		assertFalse(host.navigationRegistry.dispatchBack())
+		assertTrue(scoped.dispatchBack())
+		assertEquals(1, scopedHits)
 
 		host.dispose()
 	}

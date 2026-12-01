@@ -58,6 +58,9 @@ internal class RecomposeScope(
 	val parentScope: RecomposeScope? = null
 ) {
 	val unkeyedSlots = SlotStorage()
+
+	/** CompositionLocal values visible to this scope, set by the parent when it composes. */
+	internal var locals: Map<CompositionLocal<*>, Any?> = emptyMap()
 	val keyedSlots = LinkedHashMap<Any, SlotStorage>()
 	private val visitedKeysThisPass = HashSet<Any>()
 

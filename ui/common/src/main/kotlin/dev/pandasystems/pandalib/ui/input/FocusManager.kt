@@ -12,32 +12,15 @@ data class KeyInputEvent(
 	val isDown: Boolean,
 	val nativeEvent: KeyEvent? = null
 ) {
-	val hasShiftDown: Boolean get() = (modifiers and 1) != 0
-	val hasControlDown: Boolean get() = (modifiers and 2) != 0
-	val hasAltDown: Boolean get() = (modifiers and 4) != 0
+	val hasShiftDown: Boolean get() = (modifiers and KeyModifiers.SHIFT) != 0
+	val hasControlDown: Boolean get() = (modifiers and KeyModifiers.CONTROL) != 0
+	val hasAltDown: Boolean get() = (modifiers and KeyModifiers.ALT) != 0
 
-	val isSelection: Boolean get() = key == KEY_ENTER || key == KEY_KP_ENTER || key == KEY_SPACE
-	val isEscape: Boolean get() = key == KEY_ESCAPE
-	val isTab: Boolean get() = key == KEY_TAB
+	val isSelection: Boolean get() = key == Keys.ENTER || key == Keys.KP_ENTER || key == Keys.SPACE
+	val isEscape: Boolean get() = key == Keys.ESCAPE
+	val isTab: Boolean get() = key == Keys.TAB
 
 	companion object {
-		const val KEY_TAB = 258
-		const val KEY_ENTER = 257
-		const val KEY_KP_ENTER = 335
-		const val KEY_SPACE = 32
-		const val KEY_ESCAPE = 256
-		const val KEY_BACKSPACE = 259
-		const val KEY_DELETE = 261
-		const val KEY_RIGHT = 262
-		const val KEY_LEFT = 263
-		const val KEY_DOWN = 264
-		const val KEY_UP = 265
-		const val KEY_HOME = 268
-		const val KEY_END = 269
-		const val KEY_A = 65
-		const val KEY_C = 67
-		const val KEY_V = 86
-		const val KEY_X = 88
 
 		fun fromMinecraft(event: KeyEvent, isDown: Boolean): KeyInputEvent = KeyInputEvent(
 			key = event.key(),

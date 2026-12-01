@@ -12,6 +12,11 @@ import kotlinx.coroutines.launch
 
 @UiDsl
 interface UiScope {
+	/** Value of this local at the current point of the composition. */
+	val <T> CompositionLocal<T>.current: T
+
+	fun CompositionLocalProvider(vararg values: ProvidedValue<*>, content: UiScope.() -> Unit)
+
 	fun <T> remember(calculation: () -> T): T
 
 	fun <T> remember(vararg keys: Any?, calculation: () -> T): T
@@ -48,6 +53,8 @@ internal data class CompositeKey(
 internal class UiScopeImpl(
 	private val scope: RecomposeScope
 ) : UiScope {
+	private var locals: Map<CompositionLocal<*>, Any?> = scope.locals
+
 	private val existingChildren = scope.node.children.toList()
 	private val existingUnkeyed = existingChildren.filter { it.key == null }
 	private val existingKeyed = LinkedHashMap<Any, UiNode>().apply {
@@ -74,6 +81,20 @@ internal class UiScopeImpl(
 	private val slotStack = ArrayList<SlotStorage>().apply { add(scope.unkeyedSlots) }
 	private val slotKeyOccurrenceCounters = HashMap<List<Any?>, Int>()
 	private val nodeKeyOccurrenceCounters = HashMap<List<Any?>, Int>()
+
+	@Suppress("UNCHECKED_CAST")
+	override val <T> CompositionLocal<T>.current: T
+		get() = if (locals.containsKey(this)) locals[this] as T else default
+
+	override fun CompositionLocalProvider(vararg values: ProvidedValue<*>, content: UiScope.() -> Unit) {
+		val previous = locals
+		locals = previous + values.associate { it.local to it.value }
+		try {
+			content()
+		} finally {
+			locals = previous
+		}
+	}
 
 	override fun <T> remember(calculation: () -> T): T =
 		slotStack.last().remember(emptyArray(), calculation)
@@ -152,6 +173,7 @@ internal class UiScopeImpl(
 			depth = scope.depth + 1,
 			parentScope = scope
 		)
+		childScope.locals = locals
 		childScope.contentBlock = content
 		newChildScopes.add(childScope)
 		childScope.compose()

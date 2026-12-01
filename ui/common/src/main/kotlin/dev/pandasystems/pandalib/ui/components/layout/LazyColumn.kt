@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.ui.components.layout
 
+import dev.pandasystems.pandalib.ui.input.MouseButtons
 import dev.pandasystems.pandalib.ui.dsl.UiScope
 import dev.pandasystems.pandalib.ui.input.PointerEvent
 import dev.pandasystems.pandalib.ui.input.pointerInput
@@ -169,7 +170,7 @@ fun UiScope.LazyColumn(
 					}
 				}
 				is PointerEvent.Press -> {
-					if (showScrollbar && state.maxScrollOffset > 0 && event.button == 0 && event.x >= bounds.right - LAZY_SCROLLBAR_WIDTH - 2) {
+					if (showScrollbar && state.maxScrollOffset > 0 && event.button == MouseButtons.LEFT && event.x >= bounds.right - LAZY_SCROLLBAR_WIDTH - 2) {
 						draggingScrollbar = true
 						dragStartY = event.y
 						dragStartScroll = state.scrollOffset
@@ -179,7 +180,7 @@ fun UiScope.LazyColumn(
 					}
 				}
 				is PointerEvent.Drag -> {
-					if (draggingScrollbar && event.button == 0 && state.viewportHeight > 0 && state.totalContentHeight > state.viewportHeight) {
+					if (draggingScrollbar && event.button == MouseButtons.LEFT && state.viewportHeight > 0 && state.totalContentHeight > state.viewportHeight) {
 						val trackHeight = state.viewportHeight.toDouble()
 						val thumbHeight = ((state.viewportHeight.toDouble() / state.totalContentHeight) * trackHeight)
 							.coerceIn(minOf(16.0, trackHeight), trackHeight)
@@ -193,7 +194,7 @@ fun UiScope.LazyColumn(
 					}
 				}
 				is PointerEvent.Release -> {
-					if (draggingScrollbar && event.button == 0) {
+					if (draggingScrollbar && event.button == MouseButtons.LEFT) {
 						draggingScrollbar = false
 						true
 					} else {

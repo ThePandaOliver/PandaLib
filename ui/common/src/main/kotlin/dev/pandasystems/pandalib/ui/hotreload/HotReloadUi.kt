@@ -23,7 +23,6 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.AbstractContainerMenu
 import java.nio.file.Path
-import java.util.ServiceLoader
 import kotlin.reflect.KFunction1
 import kotlin.reflect.KFunction2
 
@@ -31,16 +30,9 @@ object HotReloadUi {
 	@Volatile
 	private var enabledOverride: Boolean? = null
 
-	private val hookAvailable: Boolean by lazy {
-		val ownLoader = HotReloadUi::class.java.classLoader
-		val contextLoader = Thread.currentThread().contextClassLoader
-		hasSourceHook(ownLoader) || (contextLoader != null && contextLoader !== ownLoader && hasSourceHook(contextLoader))
-	}
-
 	private val engine: HotReloadEngine = HotReloadEngine(
-		enabledProvider = {
-			enabledOverride ?: (isDevelopmentEnvironment() && hookAvailable)
-		},
+		// Dormant until a dependent project calls init() (or sets isEnabled = true).
+		enabledProvider = { enabledOverride == true },
 		mainThreadExecutor = { task ->
 			val mc = Minecraft.getInstance()
 			if (mc.isSameThread) {
@@ -126,6 +118,10 @@ object HotReloadUi {
 	fun excludePackage(packageName: String) {
 		engine.excludePackage(packageName)
 	}
+
+	/** Used by the screens to decide which `remember`ed values survive a reload. */
+	internal fun isRememberedValueTransferable(value: Any?): Boolean =
+		engine.isRememberedValueTransferable(value)
 
 	@JvmStatic
 	fun reloadNow() {
@@ -258,11 +254,6 @@ object HotReloadUi {
 	) {
 		HudOverlayRegistry.register(id = id, anchor = anchor, content = content(function))
 	}
-
-	private fun hasSourceHook(loader: ClassLoader): Boolean =
-		runCatching {
-			ServiceLoader.load(UiSourceHotReloadHook::class.java, loader).findFirst().isPresent
-		}.getOrDefault(false)
 
 	private fun isDevelopmentEnvironment(): Boolean =
 		runCatching { MinecraftRuntime.isDevelopmentEnvironment }.getOrDefault(false)

@@ -13,8 +13,15 @@ internal class ChildFirstClassLoader(
 	private val reloadableClasses: Set<String>,
 	private val reloadablePackagePrefixes: Set<String>,
 	private val excludedClasses: Set<String>,
-	private val excludedPackagePrefixes: Set<String>
+	private val excludedPackagePrefixes: Set<String>,
+	/** Latest known version of every class reloaded by earlier loaders, used to carry state over. */
+	private val inheritedClasses: Map<String, Class<*>> = emptyMap()
 ) : ClassLoader(parent) {
+	private val knownClasses = java.util.concurrent.ConcurrentHashMap<String, Class<*>>(inheritedClasses)
+
+	/** Classes this loader (and the loaders before it) defined, newest version of each. */
+	fun knownClasses(): Map<String, Class<*>> = knownClasses
+
 	private val classRoots: List<Path> = ArrayList<Path>(priorityRoots.size + watchRoots.size).apply {
 		addAll(priorityRoots)
 		addAll(watchRoots)
@@ -135,13 +142,34 @@ internal class ChildFirstClassLoader(
 						definePackage(pkgName, null, null, null, null, null, null, null)
 					}
 				}
-				return defineClass(name, bytes, 0, bytes.size)
+				val defined = defineClass(name, bytes, 0, bytes.size)
+				knownClasses[name] = defined
+				migrateState(name, defined)
+				return defined
 			}
 		}
 		return null
 	}
 
+	/**
+	 * Carries live state (Kotlin objects, static fields, UI state holders) from the previous version of
+	 * [name] over to [reloaded], so reloading code does not reset what the user is looking at.
+	 */
+	private fun migrateState(name: String, reloaded: Class<*>) {
+		val previous = inheritedClasses[name]
+			?: runCatching { Class.forName(name, false, parent) }.getOrNull()
+			?: return
+		if (previous === reloaded) return
+		runCatching {
+			Class.forName(name, true, this)
+			StateMigrator.migrate(previous, reloaded)
+		}
+	}
+
 	companion object {
+		/** Classes that are never reloaded (JDK, Minecraft, loaders and PandaLib itself). */
+		fun isSystemExcluded(name: String): Boolean = SYSTEM_EXCLUDED_PREFIXES.any { name.startsWith(it) }
+
 		private val SYSTEM_EXCLUDED_PREFIXES = listOf(
 			"java.",
 			"javax.",

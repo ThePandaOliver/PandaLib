@@ -58,7 +58,7 @@ internal object NeoForgePlayNetworkManager {
 
 		enqueueRegistration { reg ->
 			val payloadType = NeoForgePacketPayload.type(type.id)
-			val payloadCodec = NeoForgePacketPayload.codec(payloadType)
+			val payloadCodec: StreamCodec<RegistryFriendlyByteBuf, NeoForgePacketPayload> = NeoForgePacketPayload.codec(payloadType)
 			reg.playToClient(payloadType, payloadCodec)
 		}
 	}

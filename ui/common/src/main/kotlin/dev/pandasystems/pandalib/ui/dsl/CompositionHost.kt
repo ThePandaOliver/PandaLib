@@ -16,6 +16,8 @@ import kotlin.coroutines.CoroutineContext
 class CompositionHost(
 	coroutineContext: CoroutineContext = Dispatchers.Default,
 	private val onInvalidated: (() -> Unit)? = null,
+	/** Remembered values carried over from the composition this one replaces (hot reload). */
+	internal val restoredState: RememberSnapshot? = null,
 	content: UiScope.() -> Unit
 ) {
 	private val rootJob = SupervisorJob()
@@ -91,6 +93,13 @@ class CompositionHost(
 			rootNode.measure(constraints)
 			rootNode.placeAt(0, 0)
 		}
+	}
+
+	/** Captures the remembered values of this composition so a replacement composition can reuse them. */
+	fun captureRememberedState(isTransferable: (Any?) -> Boolean): RememberSnapshot {
+		val scopes = LinkedHashMap<List<ScopeId>, ScopeSlots>()
+		rootScope.collectRemembered(scopes, isTransferable)
+		return RememberSnapshot(scopes)
 	}
 
 	fun dispose() {

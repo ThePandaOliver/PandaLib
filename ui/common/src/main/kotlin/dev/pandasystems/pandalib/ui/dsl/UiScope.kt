@@ -171,7 +171,8 @@ internal class UiScopeImpl(
 			node = node,
 			host = scope.host,
 			depth = scope.depth + 1,
-			parentScope = scope
+			parentScope = scope,
+			siblingIndex = newChildScopes.size
 		)
 		childScope.locals = locals
 		childScope.contentBlock = content

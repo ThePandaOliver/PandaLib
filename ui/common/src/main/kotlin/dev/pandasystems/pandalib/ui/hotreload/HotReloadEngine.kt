@@ -51,6 +51,9 @@ class HotReloadEngine(
 	@Volatile
 	private var activeClassLoader: ChildFirstClassLoader? = null
 
+	/** The most recently created loader; its classes are the "previous version" for state migration. */
+	private var lastClassLoader: ChildFirstClassLoader? = null
+
 	@Volatile
 	private var watchService: UiClassWatchService? = null
 
@@ -146,8 +149,9 @@ class HotReloadEngine(
 			registerClassRootWithSiblings(root, clazz.packageName)
 		} else {
 			logger.log(
-				System.Logger.Level.DEBUG,
-				"Could not auto-detect class root directory for {0}; call HotReloadUi.addSourceDirectory(...) if needed.",
+				System.Logger.Level.WARNING,
+				"Could not auto-detect the class root for {0}; hot reload will not watch it. " +
+					"Call HotReloadUi.addWatchDirectory(...) and addSourceDirectory(...) manually.",
 				clazz.name
 			)
 		}
@@ -155,6 +159,7 @@ class HotReloadEngine(
 
 	fun reloadNow() {
 		if (!isEnabled) return
+		HotReloadStatus.begin()
 		mainThreadExecutor(Runnable {
 			synchronized(loaderLock) {
 				activeClassLoader = null
@@ -165,6 +170,7 @@ class HotReloadEngine(
 				}
 			}
 			onReloadApplied()
+			HotReloadStatus.finish(error = false)
 		})
 	}
 
@@ -190,6 +196,7 @@ class HotReloadEngine(
 			} else {
 				onReloadApplied()
 			}
+			HotReloadStatus.finish(error = false)
 		})
 	}
 
@@ -197,6 +204,7 @@ class HotReloadEngine(
 		if (!isEnabled) return
 		mainThreadExecutor(Runnable {
 			activeCompileError = error
+			HotReloadStatus.finish(error = error != null)
 			if (error != null) {
 				val affectedSurfaces = LinkedHashSet<ReloadableUiSurface>()
 				for (slot in registeredSlots) {
@@ -844,13 +852,38 @@ class HotReloadEngine(
 				}
 			}
 
+			override fun onCompileStarted() {
+				HotReloadStatus.begin()
+			}
+
 			override fun onCompileError(error: Throwable?) {
 				reportCompileError(error)
 			}
 		}
 
-		val discovered = ServiceLoader.load(UiSourceHotReloadHook::class.java, parentClassLoader)
-		for (hook in discovered) {
+		// Source hot reload needs the Kotlin compiler, which is an optional dev-only dependency.
+		val compilerVisible = isSourceCompilerAvailable(parentClassLoader) ||
+			isSourceCompilerAvailable(Thread.currentThread().contextClassLoader)
+		if (!compilerVisible) {
+			logger.log(
+				System.Logger.Level.WARNING,
+				"kotlin-compiler-embeddable is not visible to PandaLib UI; source hot reload (compile on save) is disabled. " +
+					"Add it to your dev runtime classpath to enable it."
+			)
+			return
+		}
+
+		// Instantiate the built-in hook directly (no ServiceLoader: module/classloader layouts such as
+		// NeoForge's can hide META-INF/services). Extra hooks can still be provided through ServiceLoader.
+		val hooks = ArrayList<UiSourceHotReloadHook>()
+		runCatching { hooks.add(dev.pandasystems.pandalib.ui.hotreload.source.SourceHotReloadHook()) }
+			.onFailure { err -> logger.log(System.Logger.Level.WARNING, "Failed to create source hot reload hook", err) }
+		runCatching {
+			for (extra in ServiceLoader.load(UiSourceHotReloadHook::class.java, parentClassLoader)) {
+				if (hooks.none { it::class.java == extra::class.java }) hooks.add(extra)
+			}
+		}
+		for (hook in hooks) {
 			runCatching {
 				hook.initialize(context)
 				for (dir in pendingSourceDirectories) {
@@ -864,6 +897,43 @@ class HotReloadEngine(
 				logger.log(System.Logger.Level.WARNING, "Failed to initialize UiSourceHotReloadHook ${hook::class.java.name}", err)
 			}
 		}
+	}
+
+	internal fun classLoaderForTest(): ChildFirstClassLoader? = getOrCreateClassLoader()
+
+	/**
+	 * Whether a `remember`ed value can be handed to the next composition after a reload. Values whose class
+	 * gets reloaded (user classes, lambdas) would be a different class in the new loader, so they are dropped
+	 * and recomputed; everything else (strings, numbers, UI state holders, library and non-reloaded classes)
+	 * is kept.
+	 */
+	fun isRememberedValueTransferable(value: Any?): Boolean =
+		isTransferable(value, java.util.IdentityHashMap(), 0)
+
+	private fun isTransferable(value: Any?, visited: java.util.IdentityHashMap<Any, Boolean>, depth: Int): Boolean {
+		if (value == null) return true
+		if (depth > 8 || visited.put(value, true) != null) return true
+		if (isReloadedClass(value.javaClass)) return false
+		return when (value) {
+			is dev.pandasystems.pandalib.ui.state.MutableState<*> -> isTransferable(value.value, visited, depth + 1)
+			is dev.pandasystems.pandalib.ui.state.State<*> -> false
+			is Collection<*> -> value.asSequence().take(5_000).all { isTransferable(it, visited, depth + 1) }
+			is Map<*, *> -> value.entries.asSequence().take(5_000).all {
+				isTransferable(it.key, visited, depth + 1) && isTransferable(it.value, visited, depth + 1)
+			}
+			is Array<*> -> value.asSequence().take(5_000).all { isTransferable(it, visited, depth + 1) }
+			else -> true
+		}
+	}
+
+	private fun isReloadedClass(clazz: Class<*>): Boolean {
+		if (clazz.classLoader is ChildFirstClassLoader) return true
+		val name = clazz.name
+		if (ChildFirstClassLoader.isSystemExcluded(name)) return false
+		if (name in excludedClasses || excludedPackagePrefixes.any { name.startsWith(it) }) return false
+		if (name in reloadableClasses || reloadablePackagePrefixes.any { it.isEmpty() || name.startsWith(it) }) return true
+		val relative = name.replace('.', '/') + ".class"
+		return priorityRoots.any { Files.isRegularFile(it.resolve(relative)) }
 	}
 
 	private fun getOrCreateClassLoader(): ChildFirstClassLoader? {
@@ -881,8 +951,10 @@ class HotReloadEngine(
 				reloadableClasses = reloadableClasses.toSet(),
 				reloadablePackagePrefixes = reloadablePackagePrefixes.toSet(),
 				excludedClasses = excludedClasses.toSet(),
-				excludedPackagePrefixes = excludedPackagePrefixes.toSet()
+				excludedPackagePrefixes = excludedPackagePrefixes.toSet(),
+				inheritedClasses = lastClassLoader?.knownClasses().orEmpty()
 			)
+			lastClassLoader = created
 			activeClassLoader = created
 			return created
 		}
@@ -1017,6 +1089,11 @@ class HotReloadEngine(
 	}
 
 	internal companion object {
+		private const val SOURCE_COMPILER_CLASS = "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler"
+
+		fun isSourceCompilerAvailable(loader: ClassLoader?): Boolean =
+			runCatching { Class.forName(SOURCE_COMPILER_CLASS, false, loader) }.isSuccess
+
 		fun resolveClassRoot(clazz: Class<*>): Path? {
 			val location = clazz.protectionDomain?.codeSource?.location
 			if (location != null) {
@@ -1034,13 +1111,27 @@ class HotReloadEngine(
 					}
 					else -> null
 				}
-				if (fromLocation != null && Files.isDirectory(fromLocation)) {
+				// Composite mod roots (e.g. NeoForge) report one code source for several class dirs, so only
+				// trust it if the class file is really below it.
+				val classRelative = clazz.name.replace('.', '/') + ".class"
+				if (fromLocation != null && Files.isDirectory(fromLocation) && Files.exists(fromLocation.resolve(classRelative))) {
 					return fromLocation.toAbsolutePath().normalize()
 				}
 			}
 
 			val resourceName = clazz.name.replace('.', '/') + ".class"
 			val resourceUrl = clazz.classLoader?.getResource(resourceName)
+			if (resourceUrl != null && resourceUrl.protocol == "union") {
+				// union:/C:/path/to/classes%23123!/pkg/Name.class  ->  C:/path/to/classes
+				val rootText = resourceUrl.toString().removePrefix("union:")
+					.substringBefore('!').substringBefore("%23").substringBefore('#')
+				val decoded = runCatching { java.net.URLDecoder.decode(rootText.replace("+", "%2B"), Charsets.UTF_8) }.getOrDefault(rootText)
+				val normalizedText = if (decoded.length > 2 && decoded[0] == '/' && decoded[2] == ':') decoded.substring(1) else decoded
+				val unionRoot = runCatching { Path.of(normalizedText) }.getOrNull()
+				if (unionRoot != null && Files.exists(unionRoot.resolve(resourceName))) {
+					return unionRoot.toAbsolutePath().normalize()
+				}
+			}
 			if (resourceUrl != null && resourceUrl.protocol == "file") {
 				val classFilePath = runCatching { Path.of(resourceUrl.toURI()) }.getOrNull() ?: return null
 				val segments = resourceName.count { it == '/' }

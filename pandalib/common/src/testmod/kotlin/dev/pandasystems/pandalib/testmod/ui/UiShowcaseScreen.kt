@@ -51,11 +51,11 @@ fun createUiShowcaseScreen(): ComposableScreen {
 }
 
 fun UiScope.UiShowcaseScreenContent() {
-	var count by UiShowcaseState.count
-	var enabled by UiShowcaseState.enabled
-	var showHud by UiShowcaseState.showHud
-	var sliderValue by UiShowcaseState.sliderValue
-	var text by UiShowcaseState.text
+	var count by remember { mutableStateOf(0) }
+	var enabled by remember { mutableStateOf(true) }
+	var showHud by remember { mutableStateOf(false) }
+	var sliderValue by remember { mutableStateOf(0.4f) }
+	var text by remember { mutableStateOf("Hello PandaLib") }
 	val lazyState = rememberLazyListState(estimatedItemHeight = 18)
 
 	val animatedProgress = animateFloatAsState(if (enabled) sliderValue else 0f)

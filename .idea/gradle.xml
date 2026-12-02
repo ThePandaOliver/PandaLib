@@ -32,7 +32,6 @@
             <option value="$PROJECT_DIR$/pandalib/neoforge" />
             <option value="$PROJECT_DIR$/ui/common" />
             <option value="$PROJECT_DIR$/ui/fabric" />
-            <option value="$PROJECT_DIR$/ui/hotreload" />
             <option value="$PROJECT_DIR$/ui/neoforge" />
           </set>
         </option>

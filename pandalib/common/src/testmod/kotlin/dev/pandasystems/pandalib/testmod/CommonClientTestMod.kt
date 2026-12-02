@@ -9,7 +9,6 @@ import dev.pandasystems.pandalib.core.handles.id
 import dev.pandasystems.pandalib.testmod.UiShowcaseHooks
 import dev.pandasystems.pandalib.testmod.networking.ClientNetworkTestManager
 import dev.pandasystems.pandalib.testmod.ui.UiShowcaseHudOverlay
-import dev.pandasystems.pandalib.testmod.ui.UiShowcaseState
 import dev.pandasystems.pandalib.testmod.ui.createUiShowcaseScreen
 import net.minecraft.client.Minecraft
 
@@ -19,7 +18,7 @@ object CommonClientTestMod {
 
 	fun initClient() {
 		ClientNetworkTestManager.registerClientHandlers()
-		HotReloadUi.init(CommonClientTestMod::class.java, UiShowcaseState::class.java)
+		HotReloadUi.init(CommonClientTestMod::class.java)
 
 		UiShowcaseHooks.openShowcase = {
 			Minecraft.getInstance().setScreenAndShow(createUiShowcaseScreen())

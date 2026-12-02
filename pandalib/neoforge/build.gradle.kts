@@ -46,6 +46,24 @@ neoForge {
 		create("testmodClient") {
 			client()
 			sourceSet = testmod
+			// UI hot reload: the test mod's classes and sources span several Gradle modules, and NeoForge reports
+			// them as one composite, so tell the hot reload engine where they really are.
+			val pathSep = File.pathSeparator
+			systemProperty(
+				"pandalib.ui.hotreload.srcDirs",
+				run {
+					(umbrellaCommonTestmod.allSource.srcDirs + testmod.allSource.srcDirs)
+						.filter { it.isDirectory && (it.name == "kotlin" || it.name == "java") }
+						.joinToString(pathSep) { it.absolutePath }
+				}
+			)
+			systemProperty(
+				"pandalib.ui.hotreload.dirs",
+				run {
+					(umbrellaCommonTestmod.output.classesDirs.files + testmod.output.classesDirs.files)
+						.joinToString(pathSep) { it.absolutePath }
+				}
+			)
 			ideName = "Test NeoForge Client"
 			ideFolderName = "Test NeoForge"
 			gameDirectory.set(rootProject.file(".runs/client"))
@@ -111,7 +129,7 @@ dependencies {
 
 	"testmodImplementation"(sourceSets["main"].output)
 	"testmodImplementation"(umbrellaCommonTestmod.output)
-	"testmodRuntimeOnly"(project(":pandalib-ui-hotreload"))
+	"testmodRuntimeOnly"(libs.kotlin.compiler.embeddable)
 }
 
 tasks.processResources {

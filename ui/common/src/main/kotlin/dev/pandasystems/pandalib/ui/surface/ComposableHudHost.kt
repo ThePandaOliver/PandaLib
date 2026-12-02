@@ -2,6 +2,7 @@ package dev.pandasystems.pandalib.ui.surface
 
 import dev.pandasystems.pandalib.ui.animation.UiFrameClock
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
+import dev.pandasystems.pandalib.ui.dsl.RememberSnapshot
 import dev.pandasystems.pandalib.ui.dsl.UiScope
 import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
 import dev.pandasystems.pandalib.ui.render.MinecraftDrawScope
@@ -16,6 +17,9 @@ class ComposableHudHost(
 	private val content: UiScope.() -> Unit = HotReloadUi.autoContent(content)
 	private var host: CompositionHost? = null
 
+	/** `remember`ed values captured at the last hot reload, restored into the next composition. */
+	private var savedRemembered: RememberSnapshot? = null
+
 	init {
 		UiReloadRegistry.register(this)
 	}
@@ -26,6 +30,7 @@ class ComposableHudHost(
 		val created = UiReloadRegistry.withComposingSurface(this) {
 			CompositionHost(
 				coroutineContext = MinecraftMainDispatcher,
+				restoredState = savedRemembered.also { savedRemembered = null },
 				content = content
 			)
 		}
@@ -34,6 +39,7 @@ class ComposableHudHost(
 	}
 
 	override fun reloadComposition() {
+		host?.let { savedRemembered = it.captureRememberedState(HotReloadUi::isRememberedValueTransferable) }
 		host?.dispose()
 		host = null
 	}

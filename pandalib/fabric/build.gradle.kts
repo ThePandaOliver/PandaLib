@@ -44,7 +44,7 @@ dependencies {
 
 	"testmodImplementation"(sourceSets["main"].output)
 	"testmodImplementation"(umbrellaCommonTestmod.output)
-	"testmodRuntimeOnly"(project(":pandalib-ui-hotreload"))
+	"testmodRuntimeOnly"(libs.kotlin.compiler.embeddable)
 }
 
 loom {

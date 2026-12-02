@@ -8,6 +8,11 @@ base {
 
 dependencies {
 	api(project(":pandalib-core-common"))
+
+	// Only needed for source hot reload (dev). Not shipped to consumers: a dependent project
+	// opts in by adding kotlin-compiler-embeddable to its own dev runtime classpath.
+	compileOnly(libs.kotlin.compiler.embeddable)
+	testImplementation(libs.kotlin.compiler.embeddable)
 }
 
 tasks.processResources {

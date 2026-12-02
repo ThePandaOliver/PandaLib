@@ -1,4 +1,5 @@
 import org.gradle.api.Project
+import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.kotlin.dsl.configure
@@ -6,6 +7,10 @@ import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.get
 
 fun Project.configurePandaPublishing(artifactId: String) {
+	extensions.configure<JavaPluginExtension> {
+		withSourcesJar()
+	}
+
 	extensions.configure<PublishingExtension> {
 		publications {
 			create<MavenPublication>("maven") {

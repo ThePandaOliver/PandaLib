@@ -12,6 +12,7 @@ import dev.pandasystems.pandalib.ui.node.MeasurePolicy
 import dev.pandasystems.pandalib.ui.node.MeasureResult
 import dev.pandasystems.pandalib.ui.node.MeasureScope
 import dev.pandasystems.pandalib.ui.node.Placeable
+import dev.pandasystems.pandalib.ui.node.UiNode
 import dev.pandasystems.pandalib.ui.render.PandaTheme
 import dev.pandasystems.pandalib.ui.state.getValue
 import dev.pandasystems.pandalib.ui.state.mutableStateOf
@@ -23,8 +24,13 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 class ScrollState(initial: Int = 0) {
-	var value: Int by mutableStateOf(initial.coerceAtLeast(0))
-		internal set
+	private var current: Int by mutableStateOf(initial.coerceAtLeast(0))
+
+	/** The node being scrolled. Measure is not state-tracked, so scrolling must request layout itself. */
+	internal var layoutNode: UiNode? = null
+
+	val value: Int
+		get() = current
 
 	var maxValue: Int by mutableStateOf(0)
 		internal set
@@ -36,7 +42,11 @@ class ScrollState(initial: Int = 0) {
 		internal set
 
 	fun scrollTo(offset: Int) {
-		value = offset.coerceIn(0, maxValue)
+		val target = offset.coerceIn(0, maxValue)
+		if (target != current) {
+			current = target
+			layoutNode?.markNeedsLayout()
+		}
 	}
 
 	fun scrollBy(delta: Int) {
@@ -48,8 +58,8 @@ class ScrollState(initial: Int = 0) {
 		contentSize = content.coerceAtLeast(0)
 		val newMax = (contentSize - viewportSize).coerceAtLeast(0)
 		maxValue = newMax
-		if (value > newMax) {
-			value = newMax
+		if (current > newMax) {
+			current = newMax
 		}
 	}
 }
@@ -142,13 +152,14 @@ fun UiScope.ScrollableColumn(
 			}
 		}
 
-	emitGroup(
+	val node = emitGroup(
 		typeKey = ScrollableColumnTypeKey,
 		modifier = scrollModifier,
 		measurePolicy = policy
 	) {
 		ScrollableColumnScopeInstance(this).content()
 	}
+	state.layoutNode = node
 }
 
 private class ScrollableColumnScopeInstance(

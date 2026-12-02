@@ -157,6 +157,7 @@ class SourceHotReloadHook : UiSourceHotReloadHook {
 		val activeContext = context ?: return
 		val activeCompiler = compiler ?: return
 		val startedAt = System.nanoTime()
+		activeContext.onCompileStarted()
 		try {
 			val compiledClasses = activeCompiler.compileFiles(
 				files = changedFiles,
@@ -174,6 +175,9 @@ class SourceHotReloadHook : UiSourceHotReloadHook {
 				)
 				activeContext.onCompileError(null)
 				activeContext.onCompiledClasses(compiledClasses)
+			} else {
+				// Nothing to reload; just let the indicator finish.
+				activeContext.onCompileError(null)
 			}
 		} catch (t: Throwable) {
 			logger.log(System.Logger.Level.WARNING, "Compile-on-save failed for $changedFiles: ${t.message}")

@@ -36,6 +36,17 @@ internal class SlotStorage {
 		}
 	}
 
+	/** Entries that may be carried over a hot reload; effects and anything rejected by [isTransferable] become empty slots. */
+	fun snapshot(isTransferable: (Any?) -> Boolean): List<RememberedEntry?> =
+		values.map { entry ->
+			(entry as? RememberedEntry)?.takeIf { it.value !is RememberObserver && isTransferable(it.value) }
+		}
+
+	fun preload(entries: List<RememberedEntry?>) {
+		values.clear()
+		values.addAll(entries)
+	}
+
 	fun forgetAll() {
 		for (entry in values) {
 			val remembered = (entry as? RememberedEntry)?.value
@@ -45,19 +56,27 @@ internal class SlotStorage {
 		cursor = 0
 	}
 
-	private class RememberedEntry(
-		val keys: Array<out Any?>,
-		val value: Any?
-	)
 }
 
 internal class RecomposeScope(
 	val node: UiNode,
 	val host: CompositionHost,
 	val depth: Int,
-	val parentScope: RecomposeScope? = null
+	val parentScope: RecomposeScope? = null,
+	siblingIndex: Int = 0
 ) {
 	val unkeyedSlots = SlotStorage()
+
+	/** Position of this scope in the composition tree (empty for the root). */
+	internal val path: List<ScopeId> =
+		if (parentScope == null) emptyList() else parentScope.path + ScopeId(
+			typeName = node.typeKey.let { if (it is Class<*>) it.name else it::class.java.name },
+			key = node.key,
+			index = if (node.key == null) siblingIndex else -1
+		)
+
+	private val restoredKeyed: Map<Any, List<RememberedEntry?>>? =
+		host.restoredState?.scopes?.get(path)?.also { unkeyedSlots.preload(it.unkeyed) }?.keyed
 
 	/** CompositionLocal values visible to this scope, set by the parent when it composes. */
 	internal var locals: Map<CompositionLocal<*>, Any?> = emptyMap()
@@ -125,9 +144,21 @@ internal class RecomposeScope(
 
 	internal fun acquireKeyedStorage(compositeKey: Any): SlotStorage {
 		visitedKeysThisPass.add(compositeKey)
-		val storage = keyedSlots.getOrPut(compositeKey) { SlotStorage() }
+		val storage = keyedSlots.getOrPut(compositeKey) {
+			SlotStorage().also { created -> restoredKeyed?.get(compositeKey)?.let(created::preload) }
+		}
 		storage.resetCursor()
 		return storage
+	}
+
+	internal fun collectRemembered(into: MutableMap<List<ScopeId>, ScopeSlots>, isTransferable: (Any?) -> Boolean) {
+		into[path] = ScopeSlots(
+			unkeyed = unkeyedSlots.snapshot(isTransferable),
+			keyed = keyedSlots.mapValues { (_, storage) -> storage.snapshot(isTransferable) }
+		)
+		for (child in childScopes) {
+			child.collectRemembered(into, isTransferable)
+		}
 	}
 
 	private fun clearStateSubscriptions() {

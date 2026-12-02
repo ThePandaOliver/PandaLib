@@ -43,7 +43,7 @@ internal object NeoForgeConfigurationNetworkManager {
 
 		enqueueRegistration { reg ->
 			val payloadType = NeoForgePacketPayload.type(type.id)
-			val payloadCodec = NeoForgePacketPayload.codec(payloadType) as StreamCodec<FriendlyByteBuf, NeoForgePacketPayload>
+			val payloadCodec: StreamCodec<FriendlyByteBuf, NeoForgePacketPayload> = NeoForgePacketPayload.codec(payloadType)
 			reg.configurationToClient(payloadType, payloadCodec)
 		}
 	}
@@ -66,7 +66,7 @@ internal object NeoForgeConfigurationNetworkManager {
 
 		enqueueRegistration { reg ->
 			val payloadType = NeoForgePacketPayload.type(type.id)
-			val payloadCodec = NeoForgePacketPayload.codec(payloadType) as StreamCodec<FriendlyByteBuf, NeoForgePacketPayload>
+			val payloadCodec: StreamCodec<FriendlyByteBuf, NeoForgePacketPayload> = NeoForgePacketPayload.codec(payloadType)
 			reg.configurationToServer(payloadType, payloadCodec) { payload, context ->
 				handler.handle(
 					ConfigurationPacketContextImpl(

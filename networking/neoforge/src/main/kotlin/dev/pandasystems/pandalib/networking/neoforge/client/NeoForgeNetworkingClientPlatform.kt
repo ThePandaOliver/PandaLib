@@ -11,6 +11,8 @@ import dev.pandasystems.pandalib.networking.client.ClientPlayPacketHandler
 import dev.pandasystems.pandalib.networking.neoforge.NeoForgeConfigurationNetworkManager
 import dev.pandasystems.pandalib.networking.neoforge.NeoForgePacketPayload
 import dev.pandasystems.pandalib.networking.neoforge.NeoForgePlayNetworkManager
+import net.minecraft.network.Connection
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket
 import net.neoforged.neoforge.client.network.ClientPacketDistributor
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent
 
@@ -43,7 +45,12 @@ class NeoForgeNetworkingClientPlatform : NetworkingClientPlatform {
 
 	override fun <T> sendConfigurationToServer(type: PacketType<T>, value: T) {
 		NeoForgeConfigurationNetworkManager.checkRegistered(type, PacketDirection.CLIENT_TO_SERVER)
-		ClientPacketDistributor.sendToServer(NeoForgeConfigurationNetworkManager.payload(type, value))
+		// ClientPacketDistributor only works in the play phase (it needs Minecraft#getConnection()),
+		// so configuration packets go straight through the configuration-phase connection.
+		val connection = checkNotNull(configurationConnection) {
+			"No active configuration connection; configuration packets can only be sent during the configuration phase."
+		}
+		connection.send(ServerboundCustomPayloadPacket(NeoForgeConfigurationNetworkManager.payload(type, value)))
 	}
 
 	override fun <T> registerConfigurationReceiver(
@@ -55,6 +62,7 @@ class NeoForgeNetworkingClientPlatform : NetworkingClientPlatform {
 		enqueueHandler { event ->
 			val payloadType = NeoForgePacketPayload.type(type.id)
 			event.register(payloadType) { payload, context ->
+				configurationConnection = context.connection()
 				handler.handle(
 					ClientConfigurationPacketContextImpl(
 						executor = { task -> context.enqueueWork(task) },
@@ -66,6 +74,8 @@ class NeoForgeNetworkingClientPlatform : NetworkingClientPlatform {
 	}
 
 	companion object {
+		@Volatile
+		private var configurationConnection: Connection? = null
 		private var lastEvent: RegisterClientPayloadHandlersEvent? = null
 		private val queuedClientHandlers = mutableListOf<(RegisterClientPayloadHandlersEvent) -> Unit>()
 

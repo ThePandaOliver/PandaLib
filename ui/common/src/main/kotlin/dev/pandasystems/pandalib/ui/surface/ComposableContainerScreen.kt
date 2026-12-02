@@ -5,7 +5,9 @@ import dev.pandasystems.pandalib.ui.input.Keys
 import dev.pandasystems.pandalib.ui.animation.UiFrameClock
 import dev.pandasystems.pandalib.ui.components.container.syncContainerSlotPositions
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
+import dev.pandasystems.pandalib.ui.dsl.RememberSnapshot
 import dev.pandasystems.pandalib.ui.dsl.UiScope
+import dev.pandasystems.pandalib.ui.dev.DevOverlay
 import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
 import dev.pandasystems.pandalib.ui.input.CharInputEvent
 import dev.pandasystems.pandalib.ui.input.FocusManager
@@ -35,6 +37,9 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 
 	private var host: CompositionHost? = null
 
+	/** `remember`ed values captured at the last hot reload, restored into the next composition. */
+	private var savedRemembered: RememberSnapshot? = null
+
 	init {
 		UiReloadRegistry.register(this)
 	}
@@ -45,6 +50,7 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 		val created = UiReloadRegistry.withComposingSurface(this) {
 			CompositionHost(
 				coroutineContext = MinecraftMainDispatcher,
+				restoredState = savedRemembered.also { savedRemembered = null },
 				content = { content(menu) }
 			)
 		}
@@ -54,6 +60,7 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 
 	override fun reloadComposition() {
 		focusManager.clearFocus()
+		host?.let { savedRemembered = it.captureRememberedState(HotReloadUi::isRememberedValueTransferable) }
 		host?.dispose()
 		host = null
 	}
@@ -83,6 +90,7 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 		renderUiTree(activeHost.rootNode, drawScope)
 
 		super.extractRenderState(graphics, mouseX, mouseY, a)
+		DevOverlay.render(drawScope, width, height)
 
 		inputDispatcher.activeCursorType?.let { graphics.requestCursor(it) }
 		if (hoveredSlot == null) {
@@ -107,6 +115,7 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+		if (DevOverlay.mousePressed(event.x(), event.y(), event.button())) return true
 		val activeHost = host
 		val isBackButton = event.button() == MouseButtons.BACK
 		// Back button is dispatched even over slots, since slots never use it
@@ -122,6 +131,7 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun mouseReleased(event: MouseButtonEvent): Boolean {
+		if (DevOverlay.mouseReleased(event.button(), width, height)) return true
 		val activeHost = host
 		if (activeHost != null && inputDispatcher.dispatchMouseReleased(activeHost.rootNode, event)) {
 			return true
@@ -130,6 +140,7 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
+		if (DevOverlay.mouseDragged(event.x(), event.y(), width, height)) return true
 		if (inputDispatcher.dispatchMouseDragged(event, dx, dy)) {
 			return true
 		}

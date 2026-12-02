@@ -1,6 +1,6 @@
 package dev.pandasystems.pandalib.networking.neoforge
 
-import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.Identifier
@@ -23,9 +23,10 @@ internal class NeoForgePacketPayload(
         fun type(id: Identifier): CustomPacketPayload.Type<NeoForgePacketPayload> =
             CustomPacketPayload.Type(id)
 
-        fun codec(
+        // Generic over the buffer type: play uses RegistryFriendlyByteBuf, configuration uses plain FriendlyByteBuf.
+        fun <B : FriendlyByteBuf> codec(
             payloadType: CustomPacketPayload.Type<NeoForgePacketPayload>,
-        ): StreamCodec<RegistryFriendlyByteBuf, NeoForgePacketPayload> = StreamCodec.of(
+        ): StreamCodec<B, NeoForgePacketPayload> = StreamCodec.of(
             { buffer, payload -> buffer.writeByteArray(payload.data) },
             { buffer -> NeoForgePacketPayload(payloadType, buffer.readByteArray(MAX_DATA_SIZE)) },
         )

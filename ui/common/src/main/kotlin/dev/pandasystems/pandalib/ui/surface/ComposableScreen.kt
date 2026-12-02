@@ -4,7 +4,9 @@ import dev.pandasystems.pandalib.ui.input.MouseButtons
 import dev.pandasystems.pandalib.ui.input.Keys
 import dev.pandasystems.pandalib.ui.animation.UiFrameClock
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
+import dev.pandasystems.pandalib.ui.dsl.RememberSnapshot
 import dev.pandasystems.pandalib.ui.dsl.UiScope
+import dev.pandasystems.pandalib.ui.dev.DevOverlay
 import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
 import dev.pandasystems.pandalib.ui.input.CharInputEvent
 import dev.pandasystems.pandalib.ui.input.FocusManager
@@ -34,6 +36,9 @@ open class ComposableScreen(
 
 	private var host: CompositionHost? = null
 
+	/** `remember`ed values captured at the last hot reload, restored into the next composition. */
+	private var savedRemembered: RememberSnapshot? = null
+
 	init {
 		UiReloadRegistry.register(this)
 	}
@@ -44,6 +49,7 @@ open class ComposableScreen(
 		val created = UiReloadRegistry.withComposingSurface(this) {
 			CompositionHost(
 				coroutineContext = MinecraftMainDispatcher,
+				restoredState = savedRemembered.also { savedRemembered = null },
 				content = content
 			)
 		}
@@ -53,6 +59,7 @@ open class ComposableScreen(
 
 	override fun reloadComposition() {
 		focusManager.clearFocus()
+		host?.let { savedRemembered = it.captureRememberedState(HotReloadUi::isRememberedValueTransferable) }
 		host?.dispose()
 		host = null
 	}
@@ -70,6 +77,7 @@ open class ComposableScreen(
 
 		val drawScope = MinecraftDrawScope(graphics, font)
 		renderUiTree(activeHost.rootNode, drawScope)
+		DevOverlay.render(drawScope, width, height)
 
 		inputDispatcher.activeCursorType?.let { graphics.requestCursor(it) }
 		inputDispatcher.activeTooltipLines?.let { lines ->
@@ -85,6 +93,7 @@ open class ComposableScreen(
 	}
 
 	override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+		if (DevOverlay.mousePressed(event.x(), event.y(), event.button())) return true
 		val activeHost = host ?: return false
 		if (inputDispatcher.dispatchMouseClicked(activeHost.rootNode, event, doubleClick)) {
 			return true
@@ -96,6 +105,7 @@ open class ComposableScreen(
 	}
 
 	override fun mouseReleased(event: MouseButtonEvent): Boolean {
+		if (DevOverlay.mouseReleased(event.button(), width, height)) return true
 		val activeHost = host ?: return false
 		if (inputDispatcher.dispatchMouseReleased(activeHost.rootNode, event)) {
 			return true
@@ -104,6 +114,7 @@ open class ComposableScreen(
 	}
 
 	override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
+		if (DevOverlay.mouseDragged(event.x(), event.y(), width, height)) return true
 		if (inputDispatcher.dispatchMouseDragged(event, dx, dy)) {
 			return true
 		}

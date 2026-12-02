@@ -17,7 +17,7 @@ The library is written in Kotlin, and some APIs might not be fully supported by 
 
 - Config API
   - Premade formats: JSON
-- Jetpack Compose like UI API
+- Jetpack Compose like UI API (Experimental)
 - Networking API
   - Play phase support
   - Configuration phase support

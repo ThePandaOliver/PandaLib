@@ -45,9 +45,8 @@ object UiShowcaseState {
 }
 
 fun createUiShowcaseScreen(): ComposableScreen {
-	return ComposableScreen(title = Component.literal("PandaLib UI Showcase")) {
-		UiShowcaseScreenContent()
-	}
+	// A function reference (not a lambda) lets hot reload find this content again after a recompile.
+	return ComposableScreen(title = Component.literal("PandaLib UI Showcase"), content = UiScope::UiShowcaseScreenContent)
 }
 
 fun UiScope.UiShowcaseScreenContent() {
@@ -80,6 +79,8 @@ fun UiScope.UiShowcaseScreenContent() {
 				horizontalArrangement = Arrangement.SpaceBetween,
 				verticalAlignment = Alignment.CenterVertically
 			) {
+				Text("PandaLib Compose UI", color = PandaTheme.Colors.TextPrimary)
+				Text("PandaLib Compose UI", color = PandaTheme.Colors.TextPrimary)
 				Text("PandaLib Compose UI", color = PandaTheme.Colors.TextPrimary)
 				Box(
 					modifier = Modifier

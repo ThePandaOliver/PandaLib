@@ -1,6 +1,7 @@
 package dev.pandasystems.pandalib.testmod
 
 import dev.pandasystems.pandalib.core.command.ClientCommandRegistry
+import dev.pandasystems.pandalib.ui.dsl.UiScope
 import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
 import dev.pandasystems.pandalib.ui.surface.HudAnchor
 import dev.pandasystems.pandalib.ui.surface.HudOverlayRegistry
@@ -42,10 +43,9 @@ object CommonClientTestMod {
 
 		HudOverlayRegistry.register(
 			id = id("pandalib_test", "showcase_hud"),
-			anchor = HudAnchor.After(VanillaHudLayer.HOTBAR)
-		) {
-			UiShowcaseHudOverlay()
-		}
+			anchor = HudAnchor.After(VanillaHudLayer.HOTBAR),
+			content = UiScope::UiShowcaseHudOverlay
+		)
 	}
 
 	fun requestOpenUiShowcase() {

@@ -95,6 +95,15 @@ class CompositionHost(
 		}
 	}
 
+	/**
+	 * Marks every scope dirty so the next [recomposeIfNeeded] re-runs all UI code, keeping state. Used after a
+	 * HotSwap redefined the classes the content lambdas live in.
+	 */
+	fun invalidateAll() {
+		if (disposed) return
+		rootScope.invalidateTree()
+	}
+
 	/** Captures the remembered values of this composition so a replacement composition can reuse them. */
 	fun captureRememberedState(isTransferable: (Any?) -> Boolean): RememberSnapshot {
 		val scopes = LinkedHashMap<List<ScopeId>, ScopeSlots>()

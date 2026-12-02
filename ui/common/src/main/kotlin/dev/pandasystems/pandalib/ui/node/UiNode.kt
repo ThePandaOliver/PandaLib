@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.ui.node
 
+import dev.pandasystems.pandalib.ui.dev.SourceTrace
 import dev.pandasystems.pandalib.ui.modifier.LayoutModifier
 import dev.pandasystems.pandalib.ui.modifier.Modifier
 import dev.pandasystems.pandalib.ui.modifier.ParentDataModifier
@@ -21,6 +22,9 @@ class UiNode(
 
 	var isAttached: Boolean = false
 		internal set
+
+	/** Where this node was created. Only recorded while dev tools need it (inspect, layout bounds). */
+	internal var debugSource: SourceTrace? = null
 
 	var modifier: Modifier = Modifier
 		set(value) {

@@ -1,287 +1,228 @@
 package dev.pandasystems.pandalib.ui.hotreload
 
-import dev.pandasystems.pandalib.ui.components.display.Text
-import dev.pandasystems.pandalib.ui.components.layout.Box
-import dev.pandasystems.pandalib.ui.components.layout.Column
-import dev.pandasystems.pandalib.ui.dsl.UiScope
-import dev.pandasystems.pandalib.ui.modifier.Modifier
-import dev.pandasystems.pandalib.ui.modifier.background
-import dev.pandasystems.pandalib.ui.modifier.border
-import dev.pandasystems.pandalib.ui.modifier.fillMaxSize
-import dev.pandasystems.pandalib.ui.modifier.padding
-import dev.pandasystems.pandalib.ui.render.PandaTheme
-import dev.pandasystems.pandalib.ui.surface.ComposableContainerScreen
-import dev.pandasystems.pandalib.ui.surface.ComposableScreen
-import dev.pandasystems.pandalib.ui.surface.HudAnchor
-import dev.pandasystems.pandalib.ui.surface.HudOverlayRegistry
-import dev.pandasystems.pandalib.ui.unit.Alignment
-import dev.pandasystems.pandalib.ui.unit.Arrangement
 import dev.pandasystems.pandalib.core.platform.MinecraftRuntime
+import dev.pandasystems.pandalib.ui.dev.DevState
+import dev.pandasystems.pandalib.ui.dsl.UiScope
+import dev.pandasystems.pandalib.ui.state.MutableState
+import dev.pandasystems.pandalib.ui.state.State
+import dev.pandasystems.pandalib.ui.surface.UiReloadRegistry
 import net.minecraft.client.Minecraft
-import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
-import net.minecraft.world.entity.player.Inventory
-import net.minecraft.world.inventory.AbstractContainerMenu
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.nio.file.Path
-import kotlin.reflect.KFunction1
-import kotlin.reflect.KFunction2
+import java.util.IdentityHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.jvm.internal.CallableReference
+import kotlin.jvm.internal.ClassBasedDeclarationContainer
 
+/**
+ * Dev-only UI hot reload: save a `.kt` file and the open UI is rebuilt from the freshly compiled code.
+ *
+ * It watches the sources next to the anchor class given to [init], compiles changed files of the whitelisted
+ * packages (`-Dpandalib.ui.dev.packages`, [include], or else the `ui` package next to the anchor) in-process with the
+ * embedded Kotlin compiler (add `kotlin-compiler-embeddable` to your dev runtime), and loads the result in a new
+ * [ReloadLoader]. Screens and HUDs created from a function reference, e.g. `ComposableScreen(title, UiScope::MyContent)`,
+ * resolve their content through the newest loader on every rebuild. Plain lambdas cannot be re-resolved and are
+ * left as they are.
+ *
+ * It is dormant unless this is a development environment **and** [init] was called (or
+ * `-Dpandalib.ui.dev=true`): nothing is watched, wrapped or compiled otherwise.
+ */
 object HotReloadUi {
-	@Volatile
-	private var enabledOverride: Boolean? = null
+	private val logger = System.getLogger("PandaLib-UI-HotReload")
 
-	private val engine: HotReloadEngine = HotReloadEngine(
-		// Dormant until a dependent project calls init() (or sets isEnabled = true).
-		enabledProvider = { enabledOverride == true },
-		mainThreadExecutor = { task ->
-			val mc = Minecraft.getInstance()
-			if (mc.isSameThread) {
-				task.run()
-			} else {
-				mc.execute(task)
-			}
-		},
-		errorFallback = { error -> HotReloadErrorOverlay(error) }
-	)
+	@Volatile
+	private var enabled = false
+
+	/** The newest loader, or null while the original (as-built) classes are still current. */
+	@Volatile
+	private var loader: ClassLoader? = null
+
+	/** Source directories being watched; also where the inspector looks up files. */
+	@Volatile
+	internal var sourceDirs: List<Path> = emptyList()
+		private set
+
+	private val anchors = CopyOnWriteArrayList<Class<*>>()
+	private val included = CopyOnWriteArrayList(ReloadPackages.parse(System.getProperty(ReloadPackages.PROPERTY)))
+
+	/** The packages that are hot reloaded; see [ReloadPackages]. */
+	private val packages: List<String>
+		get() = included.ifEmpty { ReloadPackages.defaultFor(anchors) }
+	private var reloader: SourceReloader? = null
+
+	/** Runs a task on the render thread. Replaceable so tests don't need Minecraft. */
+	internal var mainThread: (Runnable) -> Unit = { task ->
+		val mc = Minecraft.getInstance()
+		if (mc.isSameThread) task.run() else mc.execute(task)
+	}
 
 	@JvmStatic
-	var isEnabled: Boolean
-		get() = engine.isEnabled
-		set(value) {
-			enabledOverride = value
-		}
+	val isEnabled: Boolean
+		get() = enabled
 
+	init {
+		if (System.getProperty("pandalib.ui.dev").toBoolean()) enable()
+	}
+
+	/** Uses the calling class as the anchor. */
 	@JvmStatic
 	fun init() {
-		if (!isDevelopmentEnvironment() && enabledOverride != true) return
-		if (enabledOverride == null) {
-			enabledOverride = true
+		val caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk { frames ->
+			frames.map { it.declaringClass }.filter { it != HotReloadUi::class.java }.findFirst().orElse(null)
 		}
-		val caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk { stream ->
-			stream
-				.dropWhile { it.className == HotReloadUi::class.java.name }
-				.findFirst()
-				.map { it.declaringClass }
-				.orElse(null)
-		}
-		if (caller != null) {
-			engine.registerProjectAnchor(caller)
-		}
+		if (caller != null) anchors.add(caller)
+		enable()
 	}
 
+	/** [anchor] is any class of your mod; its compiled-class directory and the sources next to it are watched. */
 	@JvmStatic
-	fun init(anchorClass: Class<*>, vararg excludedClasses: Class<*>) {
-		if (!isDevelopmentEnvironment() && enabledOverride != true) return
-		if (enabledOverride == null) {
-			enabledOverride = true
-		}
-		for (excluded in excludedClasses) {
-			engine.excludeClass(excluded)
-		}
-		engine.registerProjectAnchor(anchorClass)
+	fun init(anchor: Class<*>) {
+		anchors.add(anchor)
+		enable()
 	}
 
+	/**
+	 * Adds a package (with its subpackages) to the hot reload whitelist. Call it before creating the UI.
+	 * State in classes outside the whitelist, such as `object`s, survives a reload.
+	 */
 	@JvmStatic
-	fun autoContent(content: UiScope.() -> Unit): UiScope.() -> Unit =
-		engine.autoContent(content)
-
-	@JvmStatic
-	fun <T> autoContainerContent(content: UiScope.(T) -> Unit): UiScope.(T) -> Unit =
-		engine.autoContainerContent(content)
-
-	@JvmStatic
-	fun addWatchDirectory(path: Path) {
-		engine.addWatchDirectory(path)
+	fun include(packageName: String) {
+		included.addAllAbsent(ReloadPackages.parse(packageName))
 	}
 
-	@JvmStatic
-	fun addSourceDirectory(path: Path) {
-		engine.addSourceDirectory(path)
-	}
-
-	@JvmStatic
-	fun addReloadablePackage(packageName: String) {
-		engine.addReloadablePackage(packageName)
-	}
-
-	@JvmStatic
-	fun excludeClass(clazz: Class<*>) {
-		engine.excludeClass(clazz)
-	}
-
-	@JvmStatic
-	fun excludeClass(className: String) {
-		engine.excludeClass(className)
-	}
-
-	@JvmStatic
-	fun excludePackage(packageName: String) {
-		engine.excludePackage(packageName)
-	}
-
-	/** Used by the screens to decide which `remember`ed values survive a reload. */
-	internal fun isRememberedValueTransferable(value: Any?): Boolean =
-		engine.isRememberedValueTransferable(value)
-
+	/** Recompiles all sources and rebuilds the open UI. Use it if an edit was missed. */
 	@JvmStatic
 	fun reloadNow() {
-		engine.reloadNow()
+		reloader?.reloadAll()
 	}
 
 	@JvmStatic
+	@Synchronized
 	fun shutdown() {
-		engine.shutdown()
+		enabled = false
+		reloader?.close()
+		reloader = null
+		loader = null
 	}
 
-	@JvmStatic
-	@JvmOverloads
-	fun screen(
-		title: Component,
-		contentClass: Class<out HotReloadContent>,
-		pauseGame: Boolean = false
-	): ComposableScreen = ComposableScreen(
-		title = title,
-		pauseGame = pauseGame,
-		content = content(contentClass)
-	)
-
-	inline fun <reified T : HotReloadContent> screen(
-		title: Component,
-		pauseGame: Boolean = false
-	): ComposableScreen = screen(title = title, contentClass = T::class.java, pauseGame = pauseGame)
-
-	@JvmStatic
-	@JvmOverloads
-	fun screen(
-		title: Component,
-		function: KFunction1<UiScope, Unit>,
-		pauseGame: Boolean = false
-	): ComposableScreen = ComposableScreen(
-		title = title,
-		pauseGame = pauseGame,
-		content = content(function)
-	)
-
-	@JvmStatic
-	@JvmOverloads
-	fun screen(
-		title: Component,
-		ownerClassName: String,
-		methodName: String,
-		pauseGame: Boolean = false
-	): ComposableScreen = ComposableScreen(
-		title = title,
-		pauseGame = pauseGame,
-		content = content(ownerClassName, methodName)
-	)
-
-	@JvmStatic
-	fun <T : AbstractContainerMenu> containerScreen(
-		menu: T,
-		inventory: Inventory,
-		title: Component,
-		contentClass: Class<out HotReloadContainerContent<T>>
-	): ComposableContainerScreen<T> = ComposableContainerScreen(
-		menu = menu,
-		inventory = inventory,
-		title = title,
-		content = containerContent(contentClass)
-	)
-
-	inline fun <T : AbstractContainerMenu, reified C : HotReloadContainerContent<T>> containerScreen(
-		menu: T,
-		inventory: Inventory,
-		title: Component
-	): ComposableContainerScreen<T> = containerScreen(
-		menu = menu,
-		inventory = inventory,
-		title = title,
-		contentClass = C::class.java
-	)
-
-	@JvmStatic
-	fun <T : AbstractContainerMenu> containerScreen(
-		menu: T,
-		inventory: Inventory,
-		title: Component,
-		function: KFunction2<UiScope, T, Unit>
-	): ComposableContainerScreen<T> = ComposableContainerScreen(
-		menu = menu,
-		inventory = inventory,
-		title = title,
-		content = containerContent(function)
-	)
-
-	@JvmStatic
-	fun content(contentClass: Class<out HotReloadContent>): UiScope.() -> Unit =
-		engine.content(contentClass)
-
-	inline fun <reified T : HotReloadContent> content(): UiScope.() -> Unit =
-		content(T::class.java)
-
-	@JvmStatic
-	fun content(function: KFunction1<UiScope, Unit>): UiScope.() -> Unit =
-		engine.content(function)
-
-	@JvmStatic
-	fun content(ownerClassName: String, methodName: String): UiScope.() -> Unit =
-		engine.content(ownerClassName, methodName)
-
-	@JvmStatic
-	fun <T> containerContent(contentClass: Class<out HotReloadContainerContent<T>>): UiScope.(T) -> Unit =
-		engine.containerContent(contentClass)
-
-	@JvmStatic
-	fun <T> containerContent(function: KFunction2<UiScope, T, Unit>): UiScope.(T) -> Unit =
-		engine.containerContent(function)
-
-	@JvmStatic
-	@JvmOverloads
-	fun registerHud(
-		id: Identifier,
-		contentClass: Class<out HotReloadContent>,
-		anchor: HudAnchor = HudAnchor.Last
-	) {
-		HudOverlayRegistry.register(id = id, anchor = anchor, content = content(contentClass))
+	@Synchronized
+	private fun enable() {
+		if (!runCatching { MinecraftRuntime.isDevelopmentEnvironment }.getOrDefault(false)) return
+		enabled = true
+		reloader?.close()
+		reloader = null
+		val roots = (anchors.mapNotNull(ClassRoots::resolveClassRoot) + ClassRoots.parsePathList(System.getProperty(ClassRoots.CLASS_DIRS_PROPERTY))).distinct()
+		val sources = ClassRoots.sourceDirectories(roots)
+		sourceDirs = sources
+		when {
+			sources.isEmpty() ->
+				logger.log(System.Logger.Level.INFO, "UI dev tools are on, but no source directories were found. Pass an anchor class to init(), or set -D${ClassRoots.SOURCE_DIRS_PROPERTY}=...")
+			!KotlinSourceCompiler.isAvailable() ->
+				logger.log(System.Logger.Level.INFO, "UI dev tools are on, but kotlin-compiler-embeddable is not on the runtime classpath, so source hot reload is off.")
+			else -> reloader = SourceReloader(
+				roots = roots,
+				sourceDirs = sources,
+				parent = anchors.firstOrNull()?.classLoader ?: HotReloadUi::class.java.classLoader,
+				packages = { packages },
+				autoReload = { DevState.autoReload },
+				onResult = ::onResult
+			).also { logger.log(System.Logger.Level.INFO, "UI hot reload is on for packages: ${packages.joinToString()}") }
+		}
 	}
 
-	@JvmStatic
-	@JvmOverloads
-	fun registerHud(
-		id: Identifier,
-		function: KFunction1<UiScope, Unit>,
-		anchor: HudAnchor = HudAnchor.Last
-	) {
-		HudOverlayRegistry.register(id = id, anchor = anchor, content = content(function))
-	}
-
-	private fun isDevelopmentEnvironment(): Boolean =
-		runCatching { MinecraftRuntime.isDevelopmentEnvironment }.getOrDefault(false)
-}
-
-private fun UiScope.HotReloadErrorOverlay(error: Throwable) {
-	val messageLines = (error.message ?: "${error::class.simpleName}: Unknown error")
-		.lines()
-		.filter { it.isNotBlank() }
-		.take(6)
-	Box(
-		modifier = Modifier.fillMaxSize().padding(12),
-		contentAlignment = Alignment.Center
-	) {
-		Column(
-			modifier = Modifier
-				.background(0xDD2A1215.toInt())
-				.border(1, 0xFFEF4444.toInt())
-				.padding(10),
-			verticalArrangement = Arrangement.spacedBy(4)
-		) {
-			Text("UI Hot Reload Error", color = 0xFFFCA5A5.toInt())
-			for (line in messageLines) {
-				Text(
-					text = line,
-					color = PandaTheme.Colors.TextPrimary
-				)
+	private fun onResult(newLoader: ClassLoader?, error: Throwable?) {
+		mainThread(Runnable {
+			try {
+				if (newLoader != null) {
+					loader = newLoader
+					HotReloadStatus.clearError()
+					UiReloadRegistry.restartAll(keepState = true)
+				} else if (error != null) {
+					HotReloadStatus.reportError(error)
+					logger.log(System.Logger.Level.WARNING, "UI hot reload failed: ${if (error is CompileError) "" else error::class.simpleName + ": "}${error.message}")
+				}
+			} finally {
+				HotReloadStatus.finish()
 			}
+		})
+	}
+
+	// --- Resolving content through the newest loader ---
+
+	/** Content that resolves through the newest loader. Returns [content] itself when dev tools are off or it is a plain lambda. */
+	internal fun reloadable(content: UiScope.() -> Unit): UiScope.() -> Unit {
+		val target = Target.of(content) ?: return content
+		return { target.invoke(this) }
+	}
+
+	internal fun <T> reloadable(content: UiScope.(T) -> Unit): UiScope.(T) -> Unit {
+		val target = Target.of(content) ?: return content
+		return { arg -> target.invoke(this, arg) }
+	}
+
+	private class Target(val original: Class<*>, val name: String, val receiver: Any?) {
+		private var cached: Pair<ClassLoader?, Method>? = null
+
+		fun invoke(vararg args: Any?) {
+			val current = loader
+			val method = cached?.takeIf { it.first === current }?.second ?: resolve(current, args.size).also { cached = current to it }
+			val self = if (Modifier.isStatic(method.modifiers)) null else instanceOf(method.declaringClass)
+			try {
+				method.invoke(self, *args)
+			} catch (e: InvocationTargetException) {
+				throw e.targetException ?: e
+			}
+		}
+
+		private fun resolve(current: ClassLoader?, argc: Int): Method {
+			val owner = if (current == null) original else current.loadClass(original.name)
+			return (owner.declaredMethods.firstOrNull { it.name == name && it.parameterCount == argc }
+				?: throw NoSuchMethodException("${owner.name}.$name")).apply { isAccessible = true }
+		}
+
+		/** An `object`'s instance in the (possibly reloaded) owner class; a bound receiver of another kind is kept. */
+		private fun instanceOf(owner: Class<*>): Any? =
+			runCatching { owner.getField("INSTANCE").get(null) }.getOrDefault(receiver)
+
+		companion object {
+			fun of(function: Any): Target? {
+				if (!enabled) return null
+				val ref = function as? CallableReference
+				val owner = (ref?.owner as? ClassBasedDeclarationContainer)?.jClass
+				if (ref == null || owner == null) {
+					logger.log(System.Logger.Level.INFO, "UI content is a plain lambda, so it cannot be hot reloaded. Pass a function reference such as UiScope::MyContent.")
+					return null
+				}
+				val bound = ref.boundReceiver.takeIf { it !== CallableReference.NO_RECEIVER }
+				if (!ReloadPackages.includesClass(packages, owner.name)) {
+					logger.log(System.Logger.Level.INFO, "UI content ${owner.name}.${ref.name} is outside the hot reload packages (${packages.joinToString()}), so it is not reloaded.")
+					return null
+				}
+				return Target(owner, ref.name, bound)
+			}
+		}
+	}
+
+	/**
+	 * Whether a `remember`ed value can be handed to the rebuilt composition. Anything whose class was loaded by a
+	 * [ReloadLoader] would be a different class now, so it is dropped and recomputed.
+	 */
+	internal fun isTransferable(value: Any?): Boolean = isTransferable(value, 0, IdentityHashMap())
+
+	private fun isTransferable(value: Any?, depth: Int, seen: IdentityHashMap<Any, Boolean>): Boolean {
+		if (value == null || depth > 8 || seen.put(value, true) != null) return true
+		if (value.javaClass.classLoader is ReloadLoader) return false
+		return when (value) {
+			is MutableState<*> -> isTransferable(value.value, depth + 1, seen)
+			is State<*> -> false
+			is Collection<*> -> value.asSequence().take(1000).all { isTransferable(it, depth + 1, seen) }
+			is Map<*, *> -> value.entries.asSequence().take(1000).all {
+				isTransferable(it.key, depth + 1, seen) && isTransferable(it.value, depth + 1, seen)
+			}
+			is Array<*> -> value.asSequence().take(1000).all { isTransferable(it, depth + 1, seen) }
+			else -> true
 		}
 	}
 }

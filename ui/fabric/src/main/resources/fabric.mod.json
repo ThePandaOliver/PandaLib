@@ -17,6 +17,11 @@
 	"mixins": [
 		"pandalib-ui.mixins.json"
 	],
+	"entrypoints": {
+		"client": [
+			"dev.pandasystems.pandalib.ui.fabric.FabricUiClientInit"
+		]
+	},
 	"depends": {
 		"pandalib_core": "*",
 		"fabricloader": ">=${fabric_loader_version}",

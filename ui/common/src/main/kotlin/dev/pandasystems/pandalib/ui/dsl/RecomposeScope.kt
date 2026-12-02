@@ -104,6 +104,13 @@ internal class RecomposeScope(
 		host.scheduleRecompose(this)
 	}
 
+	fun invalidateTree() {
+		invalidate()
+		for (child in childScopes.toList()) {
+			child.invalidateTree()
+		}
+	}
+
 	fun compose() {
 		if (disposed) return
 		val block = contentBlock ?: run {

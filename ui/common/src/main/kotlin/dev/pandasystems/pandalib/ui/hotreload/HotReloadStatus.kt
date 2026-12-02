@@ -1,36 +1,43 @@
 package dev.pandasystems.pandalib.ui.hotreload
 
 /**
- * Whether a hot reload is currently in progress. Read by the dev indicator; written by the engine.
+ * Whether a hot reload is in progress and whether the UI last failed. Read by the dev indicator.
  */
 object HotReloadStatus {
-	private const val MIN_BUSY_NANOS = 700_000_000L
+	private const val MIN_BUSY_NANOS = 250_000_000L
 
 	@Volatile
-	private var compiling = false
-
-	@Volatile
-	private var failed = false
+	private var reloading = false
 
 	@Volatile
 	private var busyUntilNanos = 0L
 
-	/** True from the moment a change is detected until it has been applied (and a short minimum after). */
-	val isBusy: Boolean
-		get() = compiling || System.nanoTime() < busyUntilNanos
+	/** The last error thrown by UI code while dev tools were on, or null if the UI is healthy. */
+	@Volatile
+	var lastError: Throwable? = null
+		private set
 
-	/** True if the last reload failed to compile or load. Cleared when the next reload starts. */
+	/** True from the moment a class change is detected until it has been applied (and a short minimum after). */
+	val isBusy: Boolean
+		get() = reloading || System.nanoTime() < busyUntilNanos
+
 	val hasError: Boolean
-		get() = failed
+		get() = lastError != null
 
 	internal fun begin() {
-		compiling = true
-		failed = false
+		reloading = true
 	}
 
-	internal fun finish(error: Boolean) {
-		compiling = false
-		failed = error
+	internal fun finish() {
+		reloading = false
 		busyUntilNanos = System.nanoTime() + MIN_BUSY_NANOS
+	}
+
+	internal fun reportError(error: Throwable) {
+		lastError = error
+	}
+
+	internal fun clearError() {
+		lastError = null
 	}
 }

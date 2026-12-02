@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.ui.dsl
 
+import dev.pandasystems.pandalib.ui.dev.SourceTrace
 import dev.pandasystems.pandalib.ui.modifier.Modifier
 import dev.pandasystems.pandalib.ui.node.MeasurePolicy
 import dev.pandasystems.pandalib.ui.node.UiNode
@@ -147,6 +148,7 @@ internal class UiScopeImpl(
 		update: (UiNode) -> Unit
 	): UiNode {
 		val node = acquireChildNode(typeKey, measurePolicy)
+		if (SourceTrace.capturing) SourceTrace.capture()?.let { node.debugSource = it }
 		node.modifier = modifier
 		node.measurePolicy = measurePolicy
 		update(node)
@@ -162,6 +164,7 @@ internal class UiScopeImpl(
 		content: UiScope.() -> Unit
 	): UiNode {
 		val node = acquireChildNode(typeKey, measurePolicy)
+		if (SourceTrace.capturing) SourceTrace.capture()?.let { node.debugSource = it }
 		node.modifier = modifier
 		node.measurePolicy = measurePolicy
 		update(node)

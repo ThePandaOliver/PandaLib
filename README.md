@@ -59,6 +59,38 @@ Support moves from **Current** → **Stable** → **Maintenance** as newer game 
 
 ---
 
+## UI hot reload (development only)
+
+UI code can be reloaded while the game runs: save a `.kt` file and the open UI is rebuilt from freshly compiled
+code. It is off unless you opt in, and it never turns on outside a development environment.
+
+1. In your mod's client init call `HotReloadUi.init(MyMod::class.java)` (or `HotReloadUi.init()`), or start with
+   `-Dpandalib.ui.dev=true`. The sources next to that class are watched.
+2. Add `kotlin-compiler-embeddable` to your dev runtime classpath (the test mod runs already have it).
+   If your sources use `@Serializable`, also add `kotlin-serialization-compiler-plugin-embeddable`.
+3. Create screens and HUDs from a function reference, not a lambda:
+   `ComposableScreen(title, content = UiScope::MyContent)`. Plain lambdas cannot be found again after a
+   recompile, so they are left as they are (the log says so).
+
+Only whitelisted packages (and their subpackages) are recompiled and swapped. Set them with
+`-Dpandalib.ui.dev.packages=com.example.mymod.ui,com.example.mymod.screens` or `HotReloadUi.include(...)`; without
+either, it is the `ui` package next to the anchor class. In this repository the Gradle property
+`pandalib.ui.dev.packages` (see `gradle.properties`) is passed to the runs, and defaults to
+`<group>.<archive name>.ui`. To do the same in your own build, add that system property to your run configurations.
+
+Changed files are compiled in-process and loaded in a fresh class loader; `remember`ed values survive. State in
+`object`s survives only if they are outside the whitelisted packages. Only Kotlin files are recompiled.
+
+While it works, the dev indicator shows a spinner (on screens, and on the HUD only while busy or after an error).
+On PandaLib screens, click it for the dev menu: recompile all, restart, reset state, **inspect element**
+(click a component to open its source line in your IDE, Shift-click to copy it, Alt-click for the caller),
+layout bounds and auto-reload. While inspecting, the UI ignores clicks, keys, scrolling and hover; Esc or a
+right-click leaves inspect mode. A compile error turns the indicator red and shows up under "Last error" in the
+menu. Jumping to a line works with a running IntelliJ IDEA without any setup. For another editor, set the Gradle
+property `pandalib.ui.dev.editor` (outside this repository, pass it as a system property) to a command with
+`{file}` and `{line}` placeholders, for example `code.cmd -g {file}:{line}`. The `file:line` is also copied to the
+clipboard and logged.
+
 ## Advertisement:
 
 > ### Thanks to **Kinetic Hosting** for supporting this project

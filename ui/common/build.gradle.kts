@@ -13,6 +13,7 @@ dependencies {
 	// opts in by adding kotlin-compiler-embeddable to its own dev runtime classpath.
 	compileOnly(libs.kotlin.compiler.embeddable)
 	testImplementation(libs.kotlin.compiler.embeddable)
+	testImplementation(libs.kotlin.serialization.compiler.plugin)
 }
 
 tasks.processResources {

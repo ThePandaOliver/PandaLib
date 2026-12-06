@@ -33,3 +33,8 @@ tasks.processResources {
 }
 
 configurePandaPublishing("pandalib-ui-common")
+
+// The dev tooling hooks are public for other modules, but this module uses them freely.
+kotlin {
+	compilerOptions.optIn.add("dev.pandasystems.pandalib.ui.dev.PandaDevApi")
+}

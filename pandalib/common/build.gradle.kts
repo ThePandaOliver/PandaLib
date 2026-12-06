@@ -35,3 +35,9 @@ configurePandaPublishing("pandalib-common")
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestmodKotlin") {
 	compilerOptions.freeCompilerArgs.add("-Xlambdas=class")
 }
+
+// Opens the UI preview window for the test mod: ./gradlew :pandalib-common:uiPreview
+dependencies {
+	"testmodRuntimeOnly"(project(":pandalib-ui-preview"))
+}
+registerUiPreviewTask(testmod)

@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.ui.hotreload
 
+import dev.pandasystems.pandalib.ui.dev.DevReloader
 import java.io.Closeable
 import java.nio.file.Files
 import java.nio.file.Path
@@ -22,7 +23,7 @@ internal class SourceReloader(
 	private val packages: () -> List<String>,
 	private val autoReload: () -> Boolean,
 	private val onResult: (loader: ClassLoader?, error: Throwable?) -> Unit
-) : Closeable {
+) : DevReloader {
 	private val work: Path = Files.createTempDirectory("pandalib-ui-reload")
 
 	/** Compile outputs, newest first: a class compiled earlier is shadowed by a later compile of it. */
@@ -42,7 +43,7 @@ internal class SourceReloader(
 	}
 
 	/** Recompiles every source file, for when an edit was missed. */
-	fun reloadAll() {
+	override fun reloadAll() {
 		Thread({ reload(sourceDirs.flatMap { it.walk().filter { f -> f.isRegularFile() && f.extension == "kt" }.toList() }.toSet()) },
 			"PandaLib-UI-Reload").apply { isDaemon = true }.start()
 	}

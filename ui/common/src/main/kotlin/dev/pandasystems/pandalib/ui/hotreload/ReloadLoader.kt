@@ -9,7 +9,7 @@ import java.nio.file.Path
  * Everything else, including JDK, Minecraft, loader and PandaLib classes, always comes from the parent.
  */
 internal class ReloadLoader(
-	private val roots: List<Path>,
+	internal val roots: List<Path>,
 	parent: ClassLoader,
 	private val packages: List<String>
 ) : ClassLoader(parent) {

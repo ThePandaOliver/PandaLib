@@ -33,6 +33,7 @@
             <option value="$PROJECT_DIR$/ui/common" />
             <option value="$PROJECT_DIR$/ui/fabric" />
             <option value="$PROJECT_DIR$/ui/neoforge" />
+            <option value="$PROJECT_DIR$/ui/preview" />
           </set>
         </option>
         <option name="resolveExternalAnnotations" value="true" />

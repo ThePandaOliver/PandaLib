@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.ui.surface
 
+import dev.pandasystems.pandalib.ui.dev.DevComposition
 import dev.pandasystems.pandalib.ui.dev.DevErrorCard
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
 import dev.pandasystems.pandalib.ui.dsl.RememberSnapshot
@@ -16,9 +17,9 @@ import kotlin.coroutines.CoroutineContext
  */
 internal class ManagedComposition(
 	private val coroutineContext: CoroutineContext,
-	guarded: Boolean,
+	private val guarded: Boolean,
 	private val content: UiScope.() -> Unit
-) {
+) : DevComposition {
 	constructor(coroutineContext: CoroutineContext, content: UiScope.() -> Unit) :
 		this(coroutineContext, HotReloadUi.isEnabled, content)
 
@@ -26,7 +27,7 @@ internal class ManagedComposition(
 	private var saved: RememberSnapshot? = null
 
 	/** The live host, or null if none has been created yet. */
-	val current: CompositionHost? get() = host
+	override val current: CompositionHost? get() = host
 
 	/** Set when guarded content has thrown, since the error card hides that from the caller. */
 	private var contentFailed = false
@@ -57,8 +58,8 @@ internal class ManagedComposition(
 	}
 
 	/** Lays out at the given size. In dev mode a failure restarts the composition instead of propagating. */
-	fun layout(width: Int, height: Int): CompositionHost {
-		if (!HotReloadUi.isEnabled) return ensure().also { it.layout(width, height) }
+	override fun layout(width: Int, height: Int): CompositionHost {
+		if (!guarded) return ensure().also { it.layout(width, height) }
 		return try {
 			ensure().also { it.layout(width, height) }
 		} catch (t: Throwable) {
@@ -80,7 +81,7 @@ internal class ManagedComposition(
 	}
 
 	/** Dispose and rebuild. Falls back from keeping state, to a clean start, to leaving the error card. */
-	fun restart(keepState: Boolean) {
+	override fun restart(keepState: Boolean) {
 		val old = host
 		saved = if (keepState) {
 			runCatching { old?.captureRememberedState(HotReloadUi::isTransferable) }.getOrNull()
@@ -107,7 +108,7 @@ internal class ManagedComposition(
 		}
 	}
 
-	fun dispose() {
+	override fun dispose() {
 		runCatching { host?.dispose() }
 		host = null
 		saved = null

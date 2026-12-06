@@ -20,8 +20,8 @@ internal object IdeBridge {
 	private val argument = Regex("""(?:[^\s"]|"[^"]*")+""")
 
 	/** Copies the location, logs a clickable stack line, and (unless [copyOnly]) opens it in the editor. */
-	fun open(frame: SourceFrame, copyOnly: Boolean = false) {
-		val file = SourceTrace.resolveFile(frame)
+	fun open(frame: SourceFrame, copyOnly: Boolean = false, sourceDirs: Collection<Path>? = null) {
+		val file = if (sourceDirs != null) SourceTrace.resolveFile(frame, sourceDirs) else SourceTrace.resolveFile(frame)
 		val location = "${file ?: frame.file}:${frame.line}"
 		copyToClipboard(location)
 		logger.log(System.Logger.Level.INFO, "UI source: {0}", frame.asStackLine())

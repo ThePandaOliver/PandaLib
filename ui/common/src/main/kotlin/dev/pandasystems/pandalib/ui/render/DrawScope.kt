@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.ui.render
 
+import dev.pandasystems.pandalib.ui.dev.PandaDevApi
 import com.mojang.blaze3d.platform.cursor.CursorType
 import dev.pandasystems.pandalib.ui.modifier.Modifier
 import dev.pandasystems.pandalib.ui.node.UiNode
@@ -103,14 +104,21 @@ interface DrawModifier : Modifier.Element {
 
 interface ClipModifier : Modifier.Element
 
+/** A [DrawScope] that [renderUiTree] can draw a node tree into. */
+@PandaDevApi
+interface SizedDrawScope : DrawScope {
+	/** Runs [block] with [DrawScope.size] set to [size]. */
+	fun withSize(size: IntSize, block: () -> Unit)
+}
+
 class MinecraftDrawScope(
 	override val graphics: GuiGraphicsExtractor,
 	override val font: Font = Minecraft.getInstance().font
-) : DrawScope {
+) : SizedDrawScope {
 	private var currentSize: IntSize = IntSize.Zero
 	override val size: IntSize get() = currentSize
 
-	internal fun withSize(size: IntSize, block: () -> Unit) {
+	override fun withSize(size: IntSize, block: () -> Unit) {
 		val prev = currentSize
 		currentSize = size
 		try {
@@ -253,7 +261,12 @@ fun renderUiTree(root: UiNode, drawScope: MinecraftDrawScope) {
 	renderNode(root, drawScope)
 }
 
-private fun renderNode(node: UiNode, drawScope: MinecraftDrawScope) {
+@PandaDevApi
+fun renderUiTree(root: UiNode, drawScope: SizedDrawScope) {
+	renderNode(root, drawScope)
+}
+
+private fun renderNode(node: UiNode, drawScope: SizedDrawScope) {
 	drawScope.translate(node.x.toFloat(), node.y.toFloat()) {
 		renderCoordinator(node, node.coordinatorChain, drawScope)
 	}
@@ -263,7 +276,7 @@ private fun renderNode(node: UiNode, drawScope: MinecraftDrawScope) {
 private fun renderCoordinator(
 	node: UiNode,
 	coordinator: UiNode.NodeCoordinator,
-	drawScope: MinecraftDrawScope
+	drawScope: SizedDrawScope
 ) {
 	val coordSize = IntSize(coordinator.width, coordinator.height)
 	val element = coordinator.element

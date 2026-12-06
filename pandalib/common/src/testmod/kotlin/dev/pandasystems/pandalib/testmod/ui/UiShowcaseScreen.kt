@@ -25,6 +25,7 @@ import dev.pandasystems.pandalib.ui.modifier.fillMaxWidth
 import dev.pandasystems.pandalib.ui.modifier.padding
 import dev.pandasystems.pandalib.ui.modifier.size
 import dev.pandasystems.pandalib.ui.modifier.width
+import dev.pandasystems.pandalib.ui.preview.UiPreview
 import dev.pandasystems.pandalib.ui.render.PandaTheme
 import dev.pandasystems.pandalib.ui.state.getValue
 import dev.pandasystems.pandalib.ui.state.mutableStateOf
@@ -78,8 +79,6 @@ fun UiScope.UiShowcaseScreenContent() {
 				horizontalArrangement = Arrangement.SpaceBetween,
 				verticalAlignment = Alignment.CenterVertically
 			) {
-				Text("PandaLib Compose UI", color = PandaTheme.Colors.TextPrimary)
-				Text("PandaLib Compose UI", color = PandaTheme.Colors.TextPrimary)
 				Text("PandaLib Compose UI", color = PandaTheme.Colors.TextPrimary)
 				Box(
 					modifier = Modifier
@@ -176,4 +175,9 @@ fun UiScope.UiShowcaseHudOverlay() {
 			)
 		}
 	}
+}
+
+@UiPreview("Showcase", width = 480, height = 270)
+fun UiScope.UiShowcasePreview() {
+	UiShowcaseScreenContent()
 }

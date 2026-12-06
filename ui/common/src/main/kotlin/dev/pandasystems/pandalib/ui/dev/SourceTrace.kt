@@ -6,7 +6,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** One user-code call site that produced a UI node. */
-internal data class SourceFrame(
+@PandaDevApi
+data class SourceFrame(
 	val className: String,
 	val method: String,
 	val file: String,

@@ -99,6 +99,51 @@ property `pandalib.ui.dev.editor` (outside this repository, pass it as a system 
 `{file}` and `{line}` placeholders, for example `code.cmd -g {file}:{line}`. The `file:line` is also copied to the
 clipboard and logged.
 
+## UI preview (development only)
+
+See a UI without starting the game. Mark a function with `@UiPreview` and open the preview window:
+
+```kotlin
+@UiPreview("Config screen", width = 480, height = 270)
+fun UiScope.ConfigScreenPreview() { ConfigScreenContent(sampleConfig) }
+```
+
+In this repository: `./gradlew :pandalib-common:uiPreview`. The window redraws the UI whenever you save a file
+(the same hot reload as above, same package whitelist) and keeps `remember`ed values.
+
+The preview is its own dependency, `pandalib-ui-preview`, so it is not part of the mods you ship. It brings
+`kotlin-compiler-embeddable` and the serialization compiler plugin with it. Only `@UiPreview` itself lives in
+`pandalib-ui`. Add it to a dev-only configuration and a task that runs it with the package(s) to look in:
+
+```kotlin
+val uiPreview by configurations.creating { extendsFrom(configurations.runtimeClasspath.get()) }
+dependencies { uiPreview("dev.pandasystems.pandalib:pandalib-ui-preview:<version>") }
+
+tasks.register<JavaExec>("uiPreview") {
+    classpath = sourceSets["main"].output + uiPreview
+    mainClass.set("dev.pandasystems.pandalib.ui.preview.window.UiPreviewMain")
+    systemProperty("pandalib.ui.dev.packages", "com.example.mymod.ui")
+}
+```
+
+`--args="--preview Name"` opens a given preview first; `--args="--png out.png"` draws it into a file without a window,
+which also works in CI.
+
+In the window:
+- **Size, zoom and background** can be changed; a preview can set its own size.
+- **Interact** on: clicks, drags, scrolling and typing reach the UI. Off: hover and click an element to inspect it.
+- **Inspector**: the element tree with sizes and where each was written; double-click an element (or "Open in IDE")
+  to jump to its source line. "Layout bounds" outlines every element.
+- **Simulated input**: select an element, then Hover, Press, Release or Click act on it; "Let go" stops holding
+  the pointer.
+- **Animations**: Pause, Step one frame, Speed from 0.1x to 2x, and Restart to replay from the beginning.
+  This controls animations built on `animate*AsState`; timers inside `LaunchedEffect` use real time.
+- **Screenshot** saves a PNG and copies it.
+
+It draws with Minecraft's own font and textures, so it is close to the game but not pixel-identical: only ASCII text,
+no text effects other than colour and bold, item icons are the flat item textures (blocks show a stand-in), and item
+tooltips and sounds are not shown.
+
 ## Advertisement:
 
 > ### Thanks to **Kinetic Hosting** for supporting this project

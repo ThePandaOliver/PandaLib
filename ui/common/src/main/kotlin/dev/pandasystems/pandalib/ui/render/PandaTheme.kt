@@ -56,14 +56,18 @@ interface TextMeasurer {
 }
 
 object MinecraftTextMeasurer : TextMeasurer {
+	/** Stands in for the game's font when there is no game, i.e. in the UI preview. */
+	@Volatile
+	internal var replacement: TextMeasurer? = null
+
 	private val font: Font get() = Minecraft.getInstance().font
 
-	override val lineHeight: Int get() = font.lineHeight
+	override val lineHeight: Int get() = replacement?.lineHeight ?: font.lineHeight
 
-	override fun width(text: String): Int = font.width(text)
+	override fun width(text: String): Int = replacement?.width(text) ?: font.width(text)
 
-	override fun width(text: Component): Int = font.width(text)
+	override fun width(text: Component): Int = replacement?.width(text) ?: font.width(text)
 
 	override fun split(text: FormattedText, maxWidth: Int): List<FormattedCharSequence> =
-		font.split(text, maxWidth)
+		replacement?.split(text, maxWidth) ?: font.split(text, maxWidth)
 }

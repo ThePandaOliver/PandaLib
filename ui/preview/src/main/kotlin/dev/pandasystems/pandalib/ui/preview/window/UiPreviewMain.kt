@@ -9,16 +9,14 @@ import javax.swing.UIManager
 import kotlin.system.exitProcess
 
 /**
- * Opens the UI preview window. It needs the class path of your mod (with Minecraft's assets) and the packages to
- * look in: `-Dpandalib.ui.dev.packages=com.example.mymod.ui`.
+ * Opens the UI preview window. It needs the class path of your mod, with Minecraft's assets. The previews are the
+ * `@UiPreview` functions it finds there; the UI they are made of must not use game code.
  *
  * Arguments: `--preview <name>` opens that preview first. `--png <file>` draws it into a file and exits, without a window.
  */
 object UiPreviewMain {
 	@JvmStatic
 	fun main(args: Array<String>) {
-		val packages = UiDevApi.parsePackages(System.getProperty(UiDevApi.PACKAGES_PROPERTY))
-		if (packages.isEmpty()) fail("Set -D${UiDevApi.PACKAGES_PROPERTY}=<package> to the package(s) holding your @UiPreview functions.")
 		if (!PreviewAssets.available()) fail("Minecraft's assets are not on the class path, so there is nothing to draw with.")
 
 		fun option(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
@@ -28,14 +26,16 @@ object UiPreviewMain {
 		PreviewBootstrap.prepare()
 		val parent = UiPreviewMain::class.java.classLoader
 		val roots = UiDevApi.classRoots()
-		val sources = UiDevApi.sourceDirectories(roots)
+		val analysis = UiDevApi.analyze(roots)
 		val session = PreviewSession(parent)
-		val targets = findPreviews(parent, roots, packages)
+		session.violations = analysis.violations
+		val targets = findPreviews(parent, analysis.previewClasses)
 		val initial = targets.firstOrNull { it.label == wanted || it.method == wanted } ?: targets.firstOrNull()
 		if (initial == null) {
-			println("No @UiPreview functions found in: ${packages.joinToString()}")
+			println("No @UiPreview functions found on the class path.")
 			if (png != null) exitProcess(1)
 		}
+		analysis.violations.values.forEach { println(it) }
 
 		if (png != null) {
 			session.select(initial)
@@ -53,7 +53,7 @@ object UiPreviewMain {
 			lateinit var window: PreviewWindow
 			var reloader: DevReloader? = null
 			val host = object : PreviewHost {
-				override val sourceDirs: List<Path> = sources
+				override val sourceDirs: List<Path> = analysis.sourceDirs
 				override fun reloadAll() {
 					window.reloading()
 					reloader?.reloadAll()
@@ -66,12 +66,19 @@ object UiPreviewMain {
 				println("kotlin-compiler-embeddable is not on the class path, so edits are not picked up.")
 				return@invokeLater
 			}
-			reloader = UiDevApi.startReloader(roots, sources, parent, packages) { loader, error ->
+			if (analysis.sourceDirs.isEmpty()) {
+				println("No source folders were found next to the compiled classes, so edits are not picked up.")
+				return@invokeLater
+			}
+			reloader = UiDevApi.startReloader(roots, analysis.sourceDirs, parent) { loader, error ->
 				window.later {
 					if (loader != null) {
+						val latest = UiDevApi.analyze(UiDevApi.loaderRoots(loader) ?: roots)
 						session.loader = loader
-						window.setTargets(findPreviews(loader, UiDevApi.loaderRoots(loader) ?: roots, packages))
+						session.violations = latest.violations
+						window.setTargets(findPreviews(loader, latest.previewClasses))
 						println("UI preview reloaded")
+						latest.violations.values.forEach { println(it) }
 						window.reloaded(null)
 					} else if (error != null) {
 						println("UI preview reload failed: ${error.message}")

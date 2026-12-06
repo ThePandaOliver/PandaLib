@@ -14,28 +14,18 @@ import dev.pandasystems.pandalib.ui.node.UiNode
 import java.awt.AlphaComposite
 import java.awt.image.BufferedImage
 import java.lang.reflect.InvocationTargetException
-import java.nio.file.Files
-import java.nio.file.Path
-import kotlin.io.path.extension
-import kotlin.io.path.relativeTo
-import kotlin.io.path.walk
+
+/** Thrown in place of running a preview whose UI uses game code; shows up as the preview's error card. */
+internal class UiNotPreviewableException(message: String) : RuntimeException(message)
 
 /** A function marked [UiPreview]. */
 internal data class PreviewTarget(val label: String, val className: String, val method: String, val width: Int, val height: Int) {
 	override fun toString() = label
 }
 
-/** Finds the [UiPreview] functions in the compiled classes of the whitelisted packages. */
-@OptIn(kotlin.io.path.ExperimentalPathApi::class)
-internal fun findPreviews(loader: ClassLoader, roots: List<Path>, packages: List<String>): List<PreviewTarget> {
-	val names = LinkedHashSet<String>()
-	for (root in roots.filter { Files.isDirectory(it) }) {
-		root.walk().filter { it.extension == "class" }.forEach { file ->
-			val name = file.relativeTo(root).toString().removeSuffix(".class").replace(java.io.File.separatorChar, '.')
-			if ('$' !in name && UiDevApi.includesClass(packages, name)) names.add(name)
-		}
-	}
-	return names.flatMap { name ->
+/** The [UiPreview] functions in [classNames], which are the classes the analysis found them in. */
+internal fun findPreviews(loader: ClassLoader, classNames: Set<String>): List<PreviewTarget> {
+	return classNames.flatMap { name ->
 		val type = runCatching { Class.forName(name, false, loader) }.getOrNull() ?: return@flatMap emptyList()
 		runCatching { type.declaredMethods.toList() }.getOrDefault(emptyList()).mapNotNull { method ->
 			val preview = method.getAnnotation(UiPreview::class.java) ?: return@mapNotNull null
@@ -55,6 +45,9 @@ internal class PreviewSession(var loader: ClassLoader) {
 	var target: PreviewTarget? = null
 		private set
 
+	/** Previews that cannot run because their UI reaches game code, by class, with the reason. */
+	var violations: Map<String, String> = emptyMap()
+
 	/** The latest picture, at one pixel per GUI pixel. */
 	var image: BufferedImage = Java2DDrawScope.newImage(width, height)
 		private set
@@ -69,6 +62,7 @@ internal class PreviewSession(var loader: ClassLoader) {
 
 	private fun invokeTarget(scope: UiScope) {
 		val current = target ?: return
+		violations[current.className]?.let { throw UiNotPreviewableException(it) }
 		val type = Class.forName(current.className, true, loader)
 		val method = type.declaredMethods.first { it.name == current.method && it.parameterCount == 1 }.apply { isAccessible = true }
 		try {

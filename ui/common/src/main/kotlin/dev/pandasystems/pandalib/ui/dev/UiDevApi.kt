@@ -6,7 +6,8 @@ import dev.pandasystems.pandalib.ui.hotreload.ClassRoots
 import dev.pandasystems.pandalib.ui.hotreload.HotReloadStatus
 import dev.pandasystems.pandalib.ui.hotreload.KotlinSourceCompiler
 import dev.pandasystems.pandalib.ui.hotreload.ReloadLoader
-import dev.pandasystems.pandalib.ui.hotreload.ReloadPackages
+import dev.pandasystems.pandalib.ui.hotreload.UiAnalysis
+import dev.pandasystems.pandalib.ui.hotreload.UiPurity
 import dev.pandasystems.pandalib.ui.hotreload.SourceReloader
 import dev.pandasystems.pandalib.ui.input.UiSoundFeedback
 import dev.pandasystems.pandalib.ui.node.UiNode
@@ -51,17 +52,14 @@ interface DevReloader : Closeable {
 /** The part of the UI library that dev tools may use. Everything else stays internal. */
 @PandaDevApi
 object UiDevApi {
-	/** The system property that lists the packages that are hot reloaded, shared with in-game hot reload. */
-	const val PACKAGES_PROPERTY = ReloadPackages.PROPERTY
-
-	fun parsePackages(raw: String?): List<String> = ReloadPackages.parse(raw)
-
-	fun includesClass(packages: List<String>, className: String): Boolean = ReloadPackages.includesClass(packages, className)
-
 	/** The compiled-class directories of the running project. */
 	fun classRoots(): List<Path> = ClassRoots.discover()
 
-	fun sourceDirectories(classRoots: List<Path>): List<Path> = ClassRoots.sourceDirectories(classRoots)
+	/**
+	 * Finds the `@UiPreview` functions in [classRoots] and checks that the UI they are made of stays clear of game
+	 * code. Reads class files only, so it is cheap to run after every reload.
+	 */
+	fun analyze(classRoots: List<Path>): UiAnalysis = UiPurity.analyze(classRoots)
 
 	/** Whether `kotlin-compiler-embeddable` is on the class path. */
 	fun isCompilerAvailable(): Boolean = KotlinSourceCompiler.isAvailable()
@@ -70,16 +68,15 @@ object UiDevApi {
 	fun loaderRoots(loader: ClassLoader): List<Path>? = (loader as? ReloadLoader)?.roots
 
 	/**
-	 * Starts recompiling changed sources of [packages]. [onResult] gets a loader for the new code, or the error;
+	 * Starts recompiling changed sources. [onResult] gets a loader for the new code, or the error;
 	 * it is called on a background thread. Call [reloadFinished] once the result has been applied.
 	 */
 	fun startReloader(
 		classRoots: List<Path>,
 		sourceDirs: List<Path>,
 		parent: ClassLoader,
-		packages: List<String>,
 		onResult: (loader: ClassLoader?, error: Throwable?) -> Unit
-	): DevReloader = SourceReloader(classRoots, sourceDirs, parent, { packages }, { true }, onResult)
+	): DevReloader = SourceReloader(classRoots, sourceDirs, parent, UiPurity::analyze, onResult)
 
 	/** Tells the dev status that a reload result was applied ([error] if it failed). */
 	fun reloadFinished(error: Throwable?) {

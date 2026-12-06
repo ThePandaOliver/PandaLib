@@ -5,20 +5,20 @@ import java.nio.file.Path
 
 /**
  * Loads user classes from [roots] (newest compile output first, then the original class directories) before
- * asking [parent], so a fresh instance sees the latest code. Only classes in [packages] are loaded this way.
+ * asking [parent], so a fresh instance sees the latest code. Only classes for which [isReloaded] is true are loaded this way.
  * Everything else, including JDK, Minecraft, loader and PandaLib classes, always comes from the parent.
  */
 internal class ReloadLoader(
 	internal val roots: List<Path>,
 	parent: ClassLoader,
-	private val packages: List<String>
+	private val isReloaded: (String) -> Boolean
 ) : ClassLoader(parent) {
 	override fun loadClass(name: String, resolve: Boolean): Class<*> = synchronized(getClassLoadingLock(name)) {
 		findLoadedClass(name) ?: loadFromRoots(name) ?: super.loadClass(name, resolve)
 	}
 
 	private fun loadFromRoots(name: String): Class<*>? {
-		if (SYSTEM_PREFIXES.any(name::startsWith) || !ReloadPackages.includesClass(packages, name)) return null
+		if (SYSTEM_PREFIXES.any(name::startsWith) || !isReloaded(name)) return null
 		val relative = name.replace('.', '/') + ".class"
 		val file = roots.firstNotNullOfOrNull { it.resolve(relative).takeIf(Files::isRegularFile) } ?: return null
 		val bytes = Files.readAllBytes(file)

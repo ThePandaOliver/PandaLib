@@ -69,14 +69,21 @@ fun UiScope.ConfigScreenPreview() { ConfigScreenContent(sampleConfig) }
 ```
 
 In this repository: `./gradlew :pandalib-common:uiPreview`. The window redraws the UI whenever you save a file
-(recompiled in-process, only the whitelisted packages) and keeps `remember`ed values. Set the packages with
-`-Dpandalib.ui.dev.packages=com.example.mymod.ui,...` (here the Gradle property `pandalib.ui.dev.packages`); the default is
-`<group>.<archive name>.ui`. Lambdas passed as content survive an edit if the code is compiled with `-Xlambdas=class`.
+(recompiled in-process) and keeps `remember`ed values. Lambdas passed as content survive an edit if the code is
+compiled with `-Xlambdas=class`.
+
+**The previewed UI must not use game code.** A preview is its function plus every class of your project that it
+reaches, and if any of those uses Minecraft, a level, a player, packets or the mod loaders, the preview shows which
+class gets there instead of running. Chat components, resource ids, item stacks and the UI library are fine. Keep
+game access behind a view model that the UI only knows as an interface, and pass a mock one in the preview. This is
+also what lets the preview find your UI without being told which packages to use. (Extra allowed class name prefixes can
+be given with `-Dpandalib.ui.dev.allow=...`.)
+
 Hot reload inside the running game was removed in favour of this; it lives on the `feature/ingame-hot-reload` branch.
 
 The preview is its own dependency, `pandalib-ui-preview`, so it is not part of the mods you ship. It brings
 `kotlin-compiler-embeddable` and the serialization compiler plugin with it. Only `@UiPreview` itself lives in
-`pandalib-ui`. Add it to a dev-only configuration and a task that runs it with the package(s) to look in:
+`pandalib-ui`. Add it to a dev-only configuration and a task that runs it:
 
 ```kotlin
 val uiPreview by configurations.creating { extendsFrom(configurations.runtimeClasspath.get()) }
@@ -85,7 +92,6 @@ dependencies { uiPreview("dev.pandasystems.pandalib:pandalib-ui-preview:<version
 tasks.register<JavaExec>("uiPreview") {
     classpath = sourceSets["main"].output + uiPreview
     mainClass.set("dev.pandasystems.pandalib.ui.preview.window.UiPreviewMain")
-    systemProperty("pandalib.ui.dev.packages", "com.example.mymod.ui")
 }
 ```
 

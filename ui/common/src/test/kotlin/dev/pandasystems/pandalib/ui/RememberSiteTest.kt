@@ -66,7 +66,7 @@ class RememberSiteTest {
 				source.writeText("package hotreloadfixture\nfun site(): () -> Any { val calculation = { -> $value as $type }; return calculation }\n")
 				val out = dir.resolve(version).createDirectories()
 				KotlinSourceCompiler.compile(listOf(source), out, emptyList(), emptyList())
-				val loader = ReloadLoader(listOf(out), javaClass.classLoader, listOf("hotreloadfixture"))
+				val loader = ReloadLoader(listOf(out), javaClass.classLoader) { it.startsWith("hotreloadfixture") }
 				val factory = loader.loadClass("hotreloadfixture.SiteKt").getMethod("site").invoke(null) as Any
 				return factory.javaClass
 			}

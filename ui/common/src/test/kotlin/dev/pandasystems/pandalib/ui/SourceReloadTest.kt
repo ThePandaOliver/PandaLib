@@ -4,7 +4,8 @@ import dev.pandasystems.pandalib.ui.dsl.UiScope
 import dev.pandasystems.pandalib.ui.hotreload.RememberTransfer
 import dev.pandasystems.pandalib.ui.hotreload.KotlinSourceCompiler
 import dev.pandasystems.pandalib.ui.hotreload.ReloadLoader
-import dev.pandasystems.pandalib.ui.hotreload.ReloadPackages
+import dev.pandasystems.pandalib.ui.hotreload.UiAnalysis
+import dev.pandasystems.pandalib.ui.hotreload.UiPurity
 import dev.pandasystems.pandalib.ui.hotreload.SourceReloader
 import java.nio.file.Files
 import java.nio.file.Path
@@ -43,12 +44,12 @@ class SourceReloadTest {
 			}
 
 			val one = compile("one", emptyList())
-			val loaderOne = ReloadLoader(listOf(one), javaClass.classLoader, listOf("hotreloadfixture"))
+			val loaderOne = ReloadLoader(listOf(one), javaClass.classLoader) { it.startsWith("hotreloadfixture") }
 			val greeterOne = loaderOne.loadClass("hotreloadfixture.Greeter")
 			assertEquals("one", greeterOne.getMethod("hello").invoke(greeterOne.getField("INSTANCE").get(null)))
 
 			val two = compile("two", listOf(one))
-			val loaderTwo = ReloadLoader(listOf(two, one), javaClass.classLoader, listOf("hotreloadfixture"))
+			val loaderTwo = ReloadLoader(listOf(two, one), javaClass.classLoader) { it.startsWith("hotreloadfixture") }
 			val greeterTwo = loaderTwo.loadClass("hotreloadfixture.Greeter")
 			assertEquals("two", greeterTwo.getMethod("hello").invoke(greeterTwo.getField("INSTANCE").get(null)))
 			assertNotSame(greeterOne, greeterTwo)
@@ -75,7 +76,7 @@ class SourceReloadTest {
 			)
 			val out = dir.resolve("out").createDirectories()
 			KotlinSourceCompiler.compile(listOf(source), out, emptyList(), emptyList())
-			val loaded = ReloadLoader(listOf(out), javaClass.classLoader, listOf("hotreloadfixture")).loadClass("hotreloadfixture.PayloadKt")
+			val loaded = ReloadLoader(listOf(out), javaClass.classLoader) { it.startsWith("hotreloadfixture") }.loadClass("hotreloadfixture.PayloadKt")
 			assertEquals("hotreloadfixture.Payload", loaded.getMethod("serialName").invoke(null))
 		} finally {
 			dir.toFile().deleteRecursively()
@@ -105,8 +106,7 @@ class SourceReloadTest {
 			roots = emptyList(),
 			sourceDirs = listOf(src),
 			parent = javaClass.classLoader,
-			packages = { listOf("hotreloadfixture") },
-			autoReload = { true },
+			analyze = { UiAnalysis(emptySet(), setOf("hotreloadfixture.EditedKt"), emptyMap(), emptyList()) },
 			onResult = { loader, error -> results.add(loader to error) }
 		)
 		try {
@@ -131,39 +131,76 @@ class SourceReloadTest {
 	}
 
 	@Test
-	fun `only sources and classes in the whitelisted packages are reloaded`() {
-		val dir = Files.createTempDirectory("panda-reload-packages")
-		val src = dir.resolve("src").createDirectories()
-		val results = java.util.concurrent.LinkedBlockingQueue<Pair<ClassLoader?, Throwable?>>()
-		val reloader = SourceReloader(
-			roots = emptyList(),
-			sourceDirs = listOf(src),
-			parent = javaClass.classLoader,
-			packages = { listOf("hotreloadfixture.ui") },
-			autoReload = { true },
-			onResult = { loader, error -> results.add(loader to error) }
-		)
+	fun `a preview is reloaded together with the project classes it reaches, and only those`() {
+		val dir = Files.createTempDirectory("panda-purity-reach")
 		try {
-			// Broken on purpose: it must never reach the compiler.
-			src.resolve("Outside.kt").writeText("package hotreloadfixture.uiother\nval broken: Int = \"no\"\n")
-			src.resolve("Inside.kt").writeText("package hotreloadfixture.ui.widgets\nval inside = 1\n")
-			val (loader, error) = assertNotNull(results.poll(60, java.util.concurrent.TimeUnit.SECONDS), "no reload result")
-			assertNotNull(loader, "failed: $error")
-			assertNotNull(loader.loadClass("hotreloadfixture.ui.widgets.InsideKt"))
+			dir.resolve("Ui.kt").writeText(
+				"""
+				package fx
+				import dev.pandasystems.pandalib.ui.dsl.UiScope
+				import dev.pandasystems.pandalib.ui.preview.UiPreview
+				@UiPreview fun UiScope.CleanPreview() { Helper.title() }
+				object Helper { fun title() = net.minecraft.network.chat.Component.literal(Chain.name()) }
+				object Chain { fun name() = "chain" }
+				object Unrelated { fun x() = net.minecraft.client.Minecraft.getInstance() }
+				""".trimIndent()
+			)
+			val out = dir.resolve("out").createDirectories()
+			KotlinSourceCompiler.compile(listOf(dir.resolve("Ui.kt")), out, emptyList(), emptyList())
+
+			val analysis = UiPurity.analyze(listOf(out))
+			assertEquals(setOf("fx.UiKt"), analysis.previewClasses)
+			assertTrue(analysis.violations.isEmpty(), analysis.violations.toString())
+			// Unrelated uses the game but nothing in the preview reaches it, so it is not in the way.
+			assertEquals(setOf("fx.UiKt", "fx.Helper", "fx.Chain"), analysis.reloaded)
 		} finally {
-			reloader.close()
 			dir.toFile().deleteRecursively()
 		}
+	}
 
-		assertEquals(listOf("a.ui", "b.screens"), ReloadPackages.parse(" a.ui, b.screens.* "))
-		assertEquals(listOf("dev.pandasystems.pandalib.ui"), ReloadPackages.defaultFor(listOf(javaClass)))
-		assertTrue(ReloadPackages.includesClass(listOf("a.ui"), "a.ui.ScreenKt"))
-		assertFalse(ReloadPackages.includesClass(listOf("a.ui"), "a.uix.ScreenKt"))
+	@Test
+	fun `a preview that reaches game code is rejected with the chain that gets there`() {
+		val dir = Files.createTempDirectory("panda-purity-game")
+		try {
+			dir.resolve("Ui.kt").writeText(
+				"""
+				package fx
+				import dev.pandasystems.pandalib.ui.dsl.UiScope
+				import dev.pandasystems.pandalib.ui.preview.UiPreview
+				@UiPreview fun UiScope.DirtyPreview() { Model.name() }
+				object Model { fun name() = Game.player() }
+				object Game { fun player() = net.minecraft.client.Minecraft.getInstance().toString() }
+				""".trimIndent()
+			)
+			dir.resolve("Items.kt").writeText(
+				"""
+				package fx
+				import dev.pandasystems.pandalib.ui.dsl.UiScope
+				import dev.pandasystems.pandalib.ui.preview.UiPreview
+				@UiPreview fun UiScope.ItemsPreview() { net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND) }
+				""".trimIndent()
+			)
+			val out = dir.resolve("out").createDirectories()
+			KotlinSourceCompiler.compile(listOf(dir.resolve("Ui.kt"), dir.resolve("Items.kt")), out, emptyList(), emptyList())
+
+			val analysis = UiPurity.analyze(listOf(out))
+			val message = analysis.violations["fx.UiKt"].orEmpty()
+			assertTrue("UiKt" in message && "Model" in message && "Game" in message && "net.minecraft.client.Minecraft" in message, message)
+			// Items and item stacks are fine to show; only the real game classes are not.
+			assertTrue("fx.ItemsKt" !in analysis.violations, analysis.violations.toString())
+
+			assertFalse(UiPurity.isForbidden("net.minecraft.network.chat.Component"))
+			assertTrue(UiPurity.isForbidden("net.minecraft.client.Minecraft"))
+			assertTrue(UiPurity.isForbidden("net.neoforged.fml.ModList"))
+			assertFalse(UiPurity.isForbidden("java.util.List"))
+		} finally {
+			dir.toFile().deleteRecursively()
+		}
 	}
 
 	@Test
 	fun `classes outside the roots and system classes come from the parent`() {
-		val loader = ReloadLoader(emptyList(), javaClass.classLoader, listOf("hotreloadfixture"))
+		val loader = ReloadLoader(emptyList(), javaClass.classLoader) { it.startsWith("hotreloadfixture") }
 		assertSame(String::class.java, loader.loadClass("java.lang.String"))
 		assertSame(UiScope::class.java, loader.loadClass(UiScope::class.java.name))
 	}

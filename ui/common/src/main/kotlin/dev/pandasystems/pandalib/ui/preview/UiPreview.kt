@@ -5,11 +5,15 @@ package dev.pandasystems.pandalib.ui.preview
  *
  * ```kotlin
  * @UiPreview("Config screen", width = 480, height = 270)
- * fun UiScope.ConfigScreenPreview() { ConfigScreenContent(sampleConfig) }
+ * fun UiScope.ConfigScreenPreview() { ConfigScreenContent(MockConfigViewModel()) }
  * ```
  *
- * The function must be a top level extension function on `UiScope` without other parameters, inside a hot reload
- * package. Run it with the `uiPreview` Gradle task; see the README.
+ * The function must be a top level extension function on `UiScope` without other parameters.
+ *
+ * The preview runs without the game, so the UI it shows must not use game code: not `Minecraft`, levels, players,
+ * packets, or the mod loaders. Everything the preview reaches is checked, and if something does, the preview says
+ * which class gets there instead of running. Chat components, resource ids, item stacks and the UI library itself
+ * are fine. Put game access behind a view model that the UI only knows as an interface, and pass a mock one here.
  */
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.RUNTIME)

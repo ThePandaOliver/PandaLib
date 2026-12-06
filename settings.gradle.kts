@@ -30,6 +30,7 @@ includeSubproject(":pandalib-networking-common", "networking/common")
 includeSubproject(":pandalib-networking-fabric", "networking/fabric")
 includeSubproject(":pandalib-networking-neoforge", "networking/neoforge")
 
+includeSubproject(":pandalib-ui-core", "ui/core")
 includeSubproject(":pandalib-ui-common", "ui/common")
 includeSubproject(":pandalib-ui-fabric", "ui/fabric")
 includeSubproject(":pandalib-ui-neoforge", "ui/neoforge")

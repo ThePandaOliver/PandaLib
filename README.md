@@ -72,12 +72,20 @@ In this repository: `./gradlew :pandalib-common:uiPreview`. The window redraws t
 (recompiled in-process) and keeps `remember`ed values. Lambdas passed as content survive an edit if the code is
 compiled with `-Xlambdas=class`.
 
-**The previewed UI must not use game code.** A preview is its function plus every class of your project that it
-reaches, and if any of those uses Minecraft, a level, a player, packets or the mod loaders, the preview shows which
-class gets there instead of running. Chat components, resource ids, item stacks and the UI library are fine. Keep
-game access behind a view model that the UI only knows as an interface, and pass a mock one in the preview. This is
-also what lets the preview find your UI without being told which packages to use. (Extra allowed class name prefixes can
-be given with `-Dpandalib.ui.dev.allow=...`.)
+**The previewed UI must not use game code.** The UI library is split so that this is natural:
+
+- `pandalib-ui-core` has no Minecraft at all: layout, state, components and drawing through an interface. It has its own
+  `UiText` (colours and bold), `UiId` (resource names), `UiItem` and `UiCursor` where the game would use `Component`,
+  `Identifier`, `ItemStack` and cursor types.
+- `pandalib-ui-common` and the loader modules are the Minecraft platform: screens, HUD, container slots and the game's
+  renderer. `import dev.pandasystems.pandalib.ui.minecraft.*` gives `Component.toUiText()`, `Identifier.toUiId()` and
+  `ItemStack.toUiItem()` for the game side.
+- `pandalib-ui-preview` draws the same UI with Java2D.
+
+The preview loads your UI classes through a loader that refuses Minecraft and the mod loaders, and compiles edits
+without them, so UI code that reaches for the game fails with a message instead of half working. Keep game access in a
+view model that the UI only knows as an interface, and pass a mock one in the preview. Put the code that builds the
+real screen in a separate file, as the test mod does (`UiShowcaseScreenFactory.kt`).
 
 Hot reload inside the running game was removed in favour of this; it lives on the `feature/ingame-hot-reload` branch.
 

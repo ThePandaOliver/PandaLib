@@ -1,15 +1,12 @@
 package dev.pandasystems.pandalib.ui.preview.window
 
-import com.mojang.blaze3d.platform.cursor.CursorType
 import dev.pandasystems.pandalib.ui.render.SizedDrawScope
+import dev.pandasystems.pandalib.ui.render.StyledChar
+import dev.pandasystems.pandalib.ui.render.UiCursor
+import dev.pandasystems.pandalib.ui.render.UiId
+import dev.pandasystems.pandalib.ui.render.UiItem
+import dev.pandasystems.pandalib.ui.render.UiText
 import dev.pandasystems.pandalib.ui.unit.IntSize
-import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
-import net.minecraft.util.FormattedCharSequence
-import net.minecraft.world.item.ItemStack
 import java.awt.Color
 import java.awt.GradientPaint
 import java.awt.Graphics2D
@@ -19,15 +16,13 @@ import java.awt.image.BufferedImage
 internal class Java2DDrawScope(private val g: Graphics2D) : SizedDrawScope {
 	private var currentSize = IntSize.Zero
 	override val size: IntSize get() = currentSize
-	override val font: Font? get() = null
-	override val graphics: GuiGraphicsExtractor? get() = null
 
 	/** The tooltip asked for during this frame, drawn on top by [drawTooltip]. */
-	var pendingTooltip: List<FormattedCharSequence>? = null
+	var pendingTooltip: List<UiText>? = null
 		private set
 	var pendingTooltipAt: Pair<Int, Int> = 0 to 0
 		private set
-	var requestedCursor: CursorType? = null
+	var requestedCursor: UiCursor? = null
 		private set
 
 	override fun withSize(size: IntSize, block: () -> Unit) {
@@ -61,7 +56,7 @@ internal class Java2DDrawScope(private val g: Graphics2D) : SizedDrawScope {
 		fillRect(x + width - t, y + t, t, height - 2 * t, color)
 	}
 
-	override fun drawSprite(sprite: Identifier, x: Int, y: Int, width: Int, height: Int, color: Int) {
+	override fun drawSprite(sprite: UiId, x: Int, y: Int, width: Int, height: Int, color: Int) {
 		if (width <= 0 || height <= 0) return
 		val found = PreviewAssets.sprite(sprite.namespace, sprite.path)
 		if (found == null) {
@@ -90,7 +85,7 @@ internal class Java2DDrawScope(private val g: Graphics2D) : SizedDrawScope {
 	}
 
 	override fun drawTexture(
-		texture: Identifier, x: Int, y: Int, u: Float, v: Float, width: Int, height: Int,
+		texture: UiId, x: Int, y: Int, u: Float, v: Float, width: Int, height: Int,
 		srcWidth: Int, srcHeight: Int, textureWidth: Int, textureHeight: Int, color: Int
 	) {
 		if (width <= 0 || height <= 0) return
@@ -108,13 +103,10 @@ internal class Java2DDrawScope(private val g: Graphics2D) : SizedDrawScope {
 	}
 
 	override fun drawText(text: String, x: Int, y: Int, color: Int, shadow: Boolean) =
-		drawChars(text.codePoints().toArray().map { StyledChar(it, net.minecraft.network.chat.Style.EMPTY) }, x, y, color, shadow)
+		drawChars(UiText.of(text).chars, x, y, color, shadow)
 
-	override fun drawText(text: Component, x: Int, y: Int, color: Int, shadow: Boolean) =
-		drawChars(PreviewFont.chars(text), x, y, color, shadow)
-
-	override fun drawText(text: FormattedCharSequence, x: Int, y: Int, color: Int, shadow: Boolean) =
-		drawChars(PreviewFont.chars(text), x, y, color, shadow)
+	override fun drawText(text: UiText, x: Int, y: Int, color: Int, shadow: Boolean) =
+		drawChars(text.chars, x, y, color, shadow)
 
 	private fun drawChars(chars: List<StyledChar>, x: Int, y: Int, color: Int, shadow: Boolean) {
 		val base = if ((color ushr 24) == 0) color or (0xFF shl 24) else color
@@ -125,48 +117,40 @@ internal class Java2DDrawScope(private val g: Graphics2D) : SizedDrawScope {
 	private fun drawPass(chars: List<StyledChar>, x: Int, y: Int, base: Int, shadowed: Boolean) {
 		var cursor = x
 		for (char in chars) {
-			val styled = char.style.color?.value?.let { (base and (0xFF shl 24)) or it } ?: base
+			val styled = char.style.color?.let { (base and (0xFF shl 24)) or it } ?: base
 			val argb = if (shadowed) (styled and (0xFF shl 24)) or ((styled and 0xFCFCFC) ushr 2) else styled
 			PreviewFont.glyph(char.codePoint, argb)?.let { glyph ->
 				g.drawImage(glyph, cursor, y, null)
-				if (char.style.isBold) g.drawImage(glyph, cursor + 1, y, null)
+				if (char.style.bold) g.drawImage(glyph, cursor + 1, y, null)
 			}
-			cursor += PreviewFont.advance(char.codePoint, char.style.isBold)
+			cursor += PreviewFont.advance(char.codePoint, char.style.bold)
 		}
 	}
 
-	override fun drawItem(stack: ItemStack, x: Int, y: Int, decorations: Boolean, countText: String?) {
-		val name = runCatching { if (stack.isEmpty) null else BuiltInRegistries.ITEM.getKey(stack.item).let { it.namespace to it.path } }.getOrNull()
-			?: return
-		val texture = PreviewAssets.image(name.first, "textures/item/${name.second}.png")
+	override fun drawItem(item: UiItem, x: Int, y: Int, decorations: Boolean, countText: String?) {
+		if (item.isEmpty) return
+		val texture = PreviewAssets.image(item.id.namespace, "textures/item/${item.id.path}.png")
 		if (texture != null) {
 			g.drawImage(texture, x, y, x + 16, y + 16, 0, 0, texture.width, texture.width, null)
 		} else {
-			// Block items have no flat texture; show a stand in with the item's initial.
-			g.color = Color(Color.HSBtoRGB((name.second.hashCode() and 0xFF) / 255f, 0.4f, 0.65f))
+			// Block items have no flat texture; show a stand in with the item's initials.
+			g.color = Color(Color.HSBtoRGB((item.id.path.hashCode() and 0xFF) / 255f, 0.4f, 0.65f))
 			g.fillRect(x + 1, y + 1, 14, 14)
-			drawText(name.second.take(2), x + 3, y + 4, 0xFFFFFFFF.toInt(), true)
+			drawText(item.id.path.take(2), x + 3, y + 4, 0xFFFFFFFF.toInt(), true)
 		}
 		if (decorations) {
-			val label = countText ?: stack.count.takeIf { it > 1 }?.toString()
+			val label = countText ?: item.count.takeIf { it > 1 }?.toString()
 			if (label != null) drawText(label, x + 17 - PreviewFont.width(label), y + 9, 0xFFFFFFFF.toInt(), true)
 		}
 	}
 
-	override fun setTooltip(text: Component, screenX: Int, screenY: Int) {
-		pendingTooltip = PreviewFont.split(text, Int.MAX_VALUE / 2)
-		pendingTooltipAt = screenX to screenY
-	}
-
-	override fun setTooltip(lines: List<FormattedCharSequence>, screenX: Int, screenY: Int) {
+	override fun setTooltip(lines: List<UiText>, screenX: Int, screenY: Int) {
 		pendingTooltip = lines
 		pendingTooltipAt = screenX to screenY
 	}
 
-	override fun setTooltip(stack: ItemStack, screenX: Int, screenY: Int) = Unit
-
-	override fun requestCursor(cursorType: CursorType) {
-		requestedCursor = cursorType
+	override fun requestCursor(cursor: UiCursor) {
+		requestedCursor = cursor
 	}
 
 	override fun clipRect(x: Int, y: Int, width: Int, height: Int, block: () -> Unit) {
@@ -190,9 +174,9 @@ internal class Java2DDrawScope(private val g: Graphics2D) : SizedDrawScope {
 	}
 
 	/** Draws a tooltip the way the game does, near [x], [y] but kept inside the image. */
-	fun drawTooltip(lines: List<FormattedCharSequence>, x: Int, y: Int, imageWidth: Int, imageHeight: Int) {
+	fun drawTooltip(lines: List<UiText>, x: Int, y: Int, imageWidth: Int, imageHeight: Int) {
 		if (lines.isEmpty()) return
-		val chars = lines.map { PreviewFont.chars(it) }
+		val chars = lines.map { it.chars }
 		val width = chars.maxOf { PreviewFont.advance(it) }
 		val height = chars.size * 10 - 1
 		val left = (x + 12).coerceAtMost(imageWidth - width - 8).coerceAtLeast(4)

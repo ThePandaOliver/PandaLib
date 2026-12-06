@@ -9,7 +9,15 @@ import dev.pandasystems.pandalib.ui.input.CharInputEvent
 import dev.pandasystems.pandalib.ui.input.FocusManager
 import dev.pandasystems.pandalib.ui.input.InputDispatcher
 import dev.pandasystems.pandalib.ui.input.KeyInputEvent
-import dev.pandasystems.pandalib.ui.render.MinecraftDrawScope
+import dev.pandasystems.pandalib.ui.dsl.ManagedComposition
+import dev.pandasystems.pandalib.ui.minecraft.MinecraftDrawScope
+import dev.pandasystems.pandalib.ui.minecraft.MinecraftUi
+import dev.pandasystems.pandalib.ui.minecraft.dispatchMouseClicked
+import dev.pandasystems.pandalib.ui.minecraft.dispatchMouseDragged
+import dev.pandasystems.pandalib.ui.minecraft.dispatchMouseReleased
+import dev.pandasystems.pandalib.ui.minecraft.fromMinecraft
+import dev.pandasystems.pandalib.ui.minecraft.toCursorType
+import dev.pandasystems.pandalib.ui.minecraft.toFormattedCharSequence
 import dev.pandasystems.pandalib.ui.render.renderUiTree
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
@@ -32,6 +40,10 @@ open class ComposableScreen(
 
 	private val composition = ManagedComposition(MinecraftMainDispatcher, content)
 
+	init {
+		MinecraftUi.install()
+	}
+
 	private val host: CompositionHost? get() = composition.current
 
 	override fun init() {
@@ -47,10 +59,10 @@ open class ComposableScreen(
 		val drawScope = MinecraftDrawScope(graphics, font)
 		renderUiTree(activeHost.rootNode, drawScope)
 
-		inputDispatcher.activeCursorType?.let { graphics.requestCursor(it) }
+		inputDispatcher.activeCursorType?.let { graphics.requestCursor(it.toCursorType()) }
 		inputDispatcher.activeTooltipLines?.let { lines ->
 			if (lines.isNotEmpty()) {
-				graphics.setTooltipForNextFrame(lines, mouseX, mouseY)
+				graphics.setTooltipForNextFrame(lines.map { it.toFormattedCharSequence() }, mouseX, mouseY)
 			}
 		}
 	}

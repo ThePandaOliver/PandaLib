@@ -1,11 +1,13 @@
 package dev.pandasystems.pandalib.ui.preview.window
 
-import com.mojang.blaze3d.platform.cursor.CursorType
+import dev.pandasystems.pandalib.ui.dsl.ManagedComposition
+import dev.pandasystems.pandalib.ui.preview.engine.RememberTransfer
+import dev.pandasystems.pandalib.ui.render.UiCursor
+import dev.pandasystems.pandalib.ui.render.renderUiTree
+import kotlinx.coroutines.Dispatchers
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
 import dev.pandasystems.pandalib.ui.dsl.UiScope
 import dev.pandasystems.pandalib.ui.preview.UiPreview
-import dev.pandasystems.pandalib.ui.dev.DevComposition
-import dev.pandasystems.pandalib.ui.dev.UiDevApi
 import dev.pandasystems.pandalib.ui.input.FocusManager
 import dev.pandasystems.pandalib.ui.input.InputDispatcher
 import dev.pandasystems.pandalib.ui.input.MouseButtons
@@ -14,9 +16,6 @@ import dev.pandasystems.pandalib.ui.node.UiNode
 import java.awt.AlphaComposite
 import java.awt.image.BufferedImage
 import java.lang.reflect.InvocationTargetException
-
-/** Thrown in place of running a preview whose UI uses game code; shows up as the preview's error card. */
-internal class UiNotPreviewableException(message: String) : RuntimeException(message)
 
 /** A function marked [UiPreview]. */
 internal data class PreviewTarget(val label: String, val className: String, val method: String, val width: Int, val height: Int) {
@@ -45,24 +44,20 @@ internal class PreviewSession(var loader: ClassLoader) {
 	var target: PreviewTarget? = null
 		private set
 
-	/** Previews that cannot run because their UI reaches game code, by class, with the reason. */
-	var violations: Map<String, String> = emptyMap()
-
 	/** The latest picture, at one pixel per GUI pixel. */
 	var image: BufferedImage = Java2DDrawScope.newImage(width, height)
 		private set
-	var cursor: CursorType? = null
+	var cursor: UiCursor? = null
 		private set
 
 	private var composition = newComposition()
 	val host: CompositionHost? get() = composition.current
 	val root: UiNode? get() = host?.rootNode
 
-	private fun newComposition(): DevComposition = UiDevApi.createComposition { invokeTarget(this) }
+	private fun newComposition() = ManagedComposition(Dispatchers.Unconfined, true, RememberTransfer::isTransferable) { invokeTarget(this) }
 
 	private fun invokeTarget(scope: UiScope) {
 		val current = target ?: return
-		violations[current.className]?.let { throw UiNotPreviewableException(it) }
 		val type = Class.forName(current.className, true, loader)
 		val method = type.declaredMethods.first { it.name == current.method && it.parameterCount == 1 }.apply { isAccessible = true }
 		try {
@@ -99,7 +94,7 @@ internal class PreviewSession(var loader: ClassLoader) {
 			g.fillRect(0, 0, width, height)
 			g.composite = AlphaComposite.SrcOver
 			val scope = Java2DDrawScope(g)
-			UiDevApi.render(activeHost.rootNode, scope)
+			renderUiTree(activeHost.rootNode, scope)
 			val tooltip = dispatcher.activeTooltipLines ?: scope.pendingTooltip
 			if (pointer != null && !tooltip.isNullOrEmpty()) {
 				scope.drawTooltip(tooltip, pointer.first.toInt(), pointer.second.toInt(), width, height)

@@ -10,7 +10,15 @@ import dev.pandasystems.pandalib.ui.input.CharInputEvent
 import dev.pandasystems.pandalib.ui.input.FocusManager
 import dev.pandasystems.pandalib.ui.input.InputDispatcher
 import dev.pandasystems.pandalib.ui.input.KeyInputEvent
-import dev.pandasystems.pandalib.ui.render.MinecraftDrawScope
+import dev.pandasystems.pandalib.ui.dsl.ManagedComposition
+import dev.pandasystems.pandalib.ui.minecraft.MinecraftDrawScope
+import dev.pandasystems.pandalib.ui.minecraft.MinecraftUi
+import dev.pandasystems.pandalib.ui.minecraft.dispatchMouseClicked
+import dev.pandasystems.pandalib.ui.minecraft.dispatchMouseDragged
+import dev.pandasystems.pandalib.ui.minecraft.dispatchMouseReleased
+import dev.pandasystems.pandalib.ui.minecraft.fromMinecraft
+import dev.pandasystems.pandalib.ui.minecraft.toCursorType
+import dev.pandasystems.pandalib.ui.minecraft.toFormattedCharSequence
 import dev.pandasystems.pandalib.ui.render.renderUiTree
 import dev.pandasystems.pandalib.ui.unit.IntRect
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -33,6 +41,10 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 
 	private val reloadableContent = content
 	private val composition = ManagedComposition(MinecraftMainDispatcher) { reloadableContent(menu) }
+
+	init {
+		MinecraftUi.install()
+	}
 
 	private val host: CompositionHost? get() = composition.current
 
@@ -60,11 +72,11 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 
 		super.extractRenderState(graphics, mouseX, mouseY, a)
 
-		inputDispatcher.activeCursorType?.let { graphics.requestCursor(it) }
+		inputDispatcher.activeCursorType?.let { graphics.requestCursor(it.toCursorType()) }
 		if (hoveredSlot == null) {
 			inputDispatcher.activeTooltipLines?.let { lines ->
 				if (lines.isNotEmpty()) {
-					graphics.setTooltipForNextFrame(lines, mouseX, mouseY)
+					graphics.setTooltipForNextFrame(lines.map { it.toFormattedCharSequence() }, mouseX, mouseY)
 				}
 			}
 		}

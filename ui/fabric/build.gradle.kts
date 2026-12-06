@@ -9,6 +9,8 @@ base {
 }
 
 dependencies {
+	"common"(project(":pandalib-ui-core")) { isTransitive = false }
+	"shadowCommon"(project(":pandalib-ui-core")) { isTransitive = false }
 	"common"(project(":pandalib-ui-common")) { isTransitive = false }
 	"shadowCommon"(project(":pandalib-ui-common")) { isTransitive = false }
 

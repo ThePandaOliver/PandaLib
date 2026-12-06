@@ -7,7 +7,7 @@ import dev.pandasystems.pandalib.ui.components.interactive.Button
 import dev.pandasystems.pandalib.ui.components.interactive.Checkbox
 import dev.pandasystems.pandalib.ui.components.layout.Box
 import dev.pandasystems.pandalib.ui.components.layout.Column
-import dev.pandasystems.pandalib.ui.dev.UiDevApi
+import dev.pandasystems.pandalib.ui.preview.engine.PreviewScan
 import dev.pandasystems.pandalib.ui.dsl.UiScope
 import dev.pandasystems.pandalib.ui.modifier.Modifier
 import dev.pandasystems.pandalib.ui.modifier.background
@@ -22,8 +22,7 @@ import dev.pandasystems.pandalib.ui.state.mutableStateOf
 import dev.pandasystems.pandalib.ui.state.setValue
 import dev.pandasystems.pandalib.ui.unit.Alignment
 import dev.pandasystems.pandalib.ui.unit.Arrangement
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
+import dev.pandasystems.pandalib.ui.render.UiItem
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
@@ -43,7 +42,7 @@ fun UiScope.SamplePreview() {
 			HorizontalDivider()
 			Button(text = "Click me", onClick = { clicks++ })
 			Checkbox(checked = checked, onCheckedChange = { checked = it }, label = "Active")
-			ItemIcon(stack = ItemStack(Items.DIAMOND))
+			ItemIcon(item = UiItem.of("diamond"))
 		}
 	}
 }
@@ -55,7 +54,7 @@ class PreviewRenderTest {
 
 		val loader = javaClass.classLoader
 		val root = File(SamplePreviewTarget::class.java.protectionDomain.codeSource.location.toURI()).toPath()
-		val found = findPreviews(loader, UiDevApi.analyze(listOf(root)).previewClasses)
+		val found = findPreviews(loader, PreviewScan.analyze(listOf(root)).previewClasses)
 		val target = found.single { it.label == "Sample" }
 		assertEquals(200, target.width)
 
@@ -81,7 +80,7 @@ class PreviewRenderTest {
 		org.junit.Assume.assumeFalse(java.awt.GraphicsEnvironment.isHeadless())
 		PreviewBootstrap.prepare()
 		val root = File(SamplePreviewTarget::class.java.protectionDomain.codeSource.location.toURI()).toPath()
-		val targets = findPreviews(javaClass.classLoader, UiDevApi.analyze(listOf(root)).previewClasses)
+		val targets = findPreviews(javaClass.classLoader, PreviewScan.analyze(listOf(root)).previewClasses)
 		val session = PreviewSession(javaClass.classLoader)
 		val window = PreviewWindow(session, object : PreviewHost {
 			override val sourceDirs = emptyList<java.nio.file.Path>()

@@ -26,16 +26,13 @@ import dev.pandasystems.pandalib.ui.modifier.padding
 import dev.pandasystems.pandalib.ui.modifier.size
 import dev.pandasystems.pandalib.ui.modifier.width
 import dev.pandasystems.pandalib.ui.preview.UiPreview
+import dev.pandasystems.pandalib.ui.render.UiItem
 import dev.pandasystems.pandalib.ui.render.PandaTheme
 import dev.pandasystems.pandalib.ui.state.getValue
 import dev.pandasystems.pandalib.ui.state.mutableStateOf
 import dev.pandasystems.pandalib.ui.state.setValue
-import dev.pandasystems.pandalib.ui.surface.ComposableScreen
 import dev.pandasystems.pandalib.ui.unit.Alignment
 import dev.pandasystems.pandalib.ui.unit.Arrangement
-import net.minecraft.network.chat.Component
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 
 object UiShowcaseState {
 	val count = mutableStateOf(0)
@@ -43,10 +40,6 @@ object UiShowcaseState {
 	val showHud = mutableStateOf(false)
 	val sliderValue = mutableStateOf(0.4f)
 	val text = mutableStateOf("Hello PandaLib")
-}
-
-fun createUiShowcaseScreen(): ComposableScreen {
-	return ComposableScreen(title = Component.literal("PandaLib UI Showcase")) { UiShowcaseScreenContent() }
 }
 
 fun UiScope.UiShowcaseScreenContent() {
@@ -96,7 +89,7 @@ fun UiScope.UiShowcaseScreenContent() {
 				verticalAlignment = Alignment.CenterVertically
 			) {
 				ItemIcon(
-					stack = ItemStack(Items.DIAMOND),
+					item = UiItem.of("diamond"),
 					modifier = Modifier.tooltip("Showcase Item")
 				)
 				Button(

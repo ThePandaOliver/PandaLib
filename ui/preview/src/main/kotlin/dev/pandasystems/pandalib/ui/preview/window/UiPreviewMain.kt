@@ -1,7 +1,12 @@
 package dev.pandasystems.pandalib.ui.preview.window
 
-import dev.pandasystems.pandalib.ui.dev.DevReloader
-import dev.pandasystems.pandalib.ui.dev.UiDevApi
+import dev.pandasystems.pandalib.ui.dev.UiDevTools
+import dev.pandasystems.pandalib.ui.preview.engine.ClassRoots
+import dev.pandasystems.pandalib.ui.preview.engine.GameHidingLoader
+import dev.pandasystems.pandalib.ui.preview.engine.KotlinSourceCompiler
+import dev.pandasystems.pandalib.ui.preview.engine.PreviewScan
+import dev.pandasystems.pandalib.ui.preview.engine.ReloadLoader
+import dev.pandasystems.pandalib.ui.preview.engine.SourceReloader
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import javax.swing.SwingUtilities
@@ -9,8 +14,9 @@ import javax.swing.UIManager
 import kotlin.system.exitProcess
 
 /**
- * Opens the UI preview window. It needs the class path of your mod, with Minecraft's assets. The previews are the
- * `@UiPreview` functions it finds there; the UI they are made of must not use game code.
+ * Opens the UI preview window. It needs the class path of your mod, with Minecraft's assets in it for the font and
+ * textures. The previews are the `@UiPreview` functions it finds there. The UI code runs without the game: its
+ * classes are loaded through a loader that refuses Minecraft and the mod loaders.
  *
  * Arguments: `--preview <name>` opens that preview first. `--png <file>` draws it into a file and exits, without a window.
  */
@@ -24,18 +30,17 @@ object UiPreviewMain {
 		val png = option("--png")
 
 		PreviewBootstrap.prepare()
-		val parent = UiPreviewMain::class.java.classLoader
-		val roots = UiDevApi.classRoots()
-		val analysis = UiDevApi.analyze(roots)
-		val session = PreviewSession(parent)
-		session.violations = analysis.violations
-		val targets = findPreviews(parent, analysis.previewClasses)
+		val roots = ClassRoots.discover()
+		val analysis = PreviewScan.analyze(roots)
+		// The UI always runs in a loader of its own that cannot see the game, even before the first edit.
+		val gameHidden = GameHidingLoader(UiPreviewMain::class.java.classLoader)
+		val session = PreviewSession(ReloadLoader(roots, gameHidden) { true })
+		val targets = findPreviews(session.loader, analysis.previewClasses)
 		val initial = targets.firstOrNull { it.label == wanted || it.method == wanted } ?: targets.firstOrNull()
 		if (initial == null) {
 			println("No @UiPreview functions found on the class path.")
 			if (png != null) exitProcess(1)
 		}
-		analysis.violations.values.forEach { println(it) }
 
 		if (png != null) {
 			session.select(initial)
@@ -47,11 +52,11 @@ object UiPreviewMain {
 			exitProcess(0)
 		}
 
-		UiDevApi.recordSourceLocations = true
+		UiDevTools.recordSourceLocations = true
 		runCatching { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()) }
 		SwingUtilities.invokeLater {
 			lateinit var window: PreviewWindow
-			var reloader: DevReloader? = null
+			var reloader: SourceReloader? = null
 			val host = object : PreviewHost {
 				override val sourceDirs: List<Path> = analysis.sourceDirs
 				override fun reloadAll() {
@@ -62,7 +67,7 @@ object UiPreviewMain {
 			window = PreviewWindow(session, host)
 			window.show(targets, initial)
 
-			if (!UiDevApi.isCompilerAvailable()) {
+			if (!KotlinSourceCompiler.isAvailable()) {
 				println("kotlin-compiler-embeddable is not on the class path, so edits are not picked up.")
 				return@invokeLater
 			}
@@ -70,21 +75,18 @@ object UiPreviewMain {
 				println("No source folders were found next to the compiled classes, so edits are not picked up.")
 				return@invokeLater
 			}
-			reloader = UiDevApi.startReloader(roots, analysis.sourceDirs, parent) { loader, error ->
+			reloader = SourceReloader(roots, analysis.sourceDirs, gameHidden) { loader, error ->
 				window.later {
 					if (loader != null) {
-						val latest = UiDevApi.analyze(UiDevApi.loaderRoots(loader) ?: roots)
+						val latest = PreviewScan.analyze((loader as? ReloadLoader)?.roots ?: roots)
 						session.loader = loader
-						session.violations = latest.violations
 						window.setTargets(findPreviews(loader, latest.previewClasses))
 						println("UI preview reloaded")
-						latest.violations.values.forEach { println(it) }
 						window.reloaded(null)
 					} else if (error != null) {
 						println("UI preview reload failed: ${error.message}")
 						window.reloaded(error)
 					}
-					UiDevApi.reloadFinished(error)
 				}
 			}
 		}

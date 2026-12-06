@@ -1,8 +1,9 @@
 package dev.pandasystems.pandalib.ui.preview.window
 
-import com.mojang.blaze3d.platform.cursor.CursorTypes
+import dev.pandasystems.pandalib.ui.render.UiCursor
 import dev.pandasystems.pandalib.ui.animation.UiFrameClock
-import dev.pandasystems.pandalib.ui.dev.UiDevApi
+import dev.pandasystems.pandalib.ui.dev.UiDevTools
+import dev.pandasystems.pandalib.ui.preview.engine.IdeBridge
 import dev.pandasystems.pandalib.ui.input.CharInputEvent
 import dev.pandasystems.pandalib.ui.input.KeyInputEvent
 import dev.pandasystems.pandalib.ui.input.KeyModifiers
@@ -257,8 +258,8 @@ internal class PreviewWindow(private val session: PreviewSession, private val ho
 			runCatching { session.render(if (inspecting && heldPointer == null) null else heldPointer ?: pointer) }
 				.onFailure { statusLabel.text = "Render failed: ${it.message}" }
 			canvas.cursor = when (session.cursor) {
-				CursorTypes.POINTING_HAND -> Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-				CursorTypes.IBEAM -> Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR)
+				UiCursor.PointingHand -> Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+				UiCursor.IBeam -> Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR)
 				else -> Cursor.getDefaultCursor()
 			}
 			timeLabel.text = "t = %.2f s".format((virtualNanos - originNanos) / 1e9)
@@ -290,7 +291,7 @@ internal class PreviewWindow(private val session: PreviewSession, private val ho
 		override fun toString() = label
 	}
 
-	private fun nameOf(node: UiNode): String = UiDevApi.nodeName(node)
+	private fun nameOf(node: UiNode): String = UiDevTools.nameOf(node)
 
 	private fun allNodes(): List<UiNode> {
 		val out = ArrayList<UiNode>()
@@ -309,7 +310,7 @@ internal class PreviewWindow(private val session: PreviewSession, private val ho
 			var toSelect: DefaultMutableTreeNode? = null
 			fun build(node: UiNode): DefaultMutableTreeNode {
 				val b = node.boundsInParent
-				val source = UiDevApi.sourceLocations(node).firstOrNull()?.let { "  ${it.file}:${it.line}" }.orEmpty()
+				val source = UiDevTools.sourceLocations(node).firstOrNull()?.let { "  ${it.file}:${it.line}" }.orEmpty()
 				val item = DefaultMutableTreeNode(Entry(node, "${nameOf(node)}  ${b.width}x${b.height}$source"))
 				if (node === selected) toSelect = item
 				node.children.forEach { item.add(build(it)) }
@@ -340,14 +341,14 @@ internal class PreviewWindow(private val session: PreviewSession, private val ho
 			node.modifier.foldIn(Unit) { _, element -> appendLine("  $element") }
 			appendLine()
 			appendLine("created at")
-			UiDevApi.sourceLocations(node).ifEmpty { null }?.forEach { appendLine("  ${it.file}:${it.line}  ${it.method}") } ?: appendLine("  (unknown)")
+			UiDevTools.sourceLocations(node).ifEmpty { null }?.forEach { appendLine("  ${it.file}:${it.line}  ${it.method}") } ?: appendLine("  (unknown)")
 		}
 		details.caretPosition = 0
 	}
 
 	private fun openSelected() {
-		val frame = selected?.let { UiDevApi.sourceLocations(it).firstOrNull() } ?: return
-		UiDevApi.openInIde(frame, host.sourceDirs)
+		val frame = selected?.let { UiDevTools.sourceLocations(it).firstOrNull() } ?: return
+		IdeBridge.open(frame, host.sourceDirs)
 	}
 
 	private fun simulate(action: (UiNode) -> Unit) {

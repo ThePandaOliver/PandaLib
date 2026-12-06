@@ -82,9 +82,12 @@ compiled with `-Xlambdas=class`.
   `ItemStack.toUiItem()` for the game side.
 - `pandalib-ui-preview` draws the same UI with Java2D.
 
-The preview loads your UI classes through a loader that refuses Minecraft and the mod loaders, and compiles edits
-without them, so UI code that reaches for the game fails with a message instead of half working. Keep game access in a
-view model that the UI only knows as an interface, and pass a mock one in the preview. Put the code that builds the
+Nothing is filtered out: game classes compile and load in the preview, so game code that needs no running game, such as
+`Mth`, just works. Code that does need one (`Minecraft.getInstance()`, registries, a level) fails, and the error card says
+which game call it was and where in your UI it came from. To leave such parts out on purpose, check `isPreview` (from
+`dev.pandasystems.pandalib.ui.preview`) and draw a placeholder. Keep game access in a view model that the UI only knows as
+an interface, and pass a mock one in the preview. `-Dpandalib.ui.preview.hideGame=true` makes the preview refuse game
+classes outright. Put the code that builds the
 real screen in a separate file, as the test mod does (`UiShowcaseScreenFactory.kt`).
 
 Hot reload inside the running game was removed in favour of this; it lives on the `feature/ingame-hot-reload` branch.

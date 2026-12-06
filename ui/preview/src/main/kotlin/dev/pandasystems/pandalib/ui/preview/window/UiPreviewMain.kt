@@ -15,12 +15,15 @@ import kotlin.system.exitProcess
 
 /**
  * Opens the UI preview window. It needs the class path of your mod, with Minecraft's assets in it for the font and
- * textures. The previews are the `@UiPreview` functions it finds there. The UI code runs without the game: its
- * classes are loaded through a loader that refuses Minecraft and the mod loaders.
+ * textures. The previews are the `@UiPreview` functions it finds there. The game is not running. Game code that
+ * needs no running game, such as `Mth`, works; code that needs one fails with an explanation. Set
+ * `-Dpandalib.ui.preview.hideGame=true` to refuse game classes outright.
  *
  * Arguments: `--preview <name>` opens that preview first. `--png <file>` draws it into a file and exits, without a window.
  */
 object UiPreviewMain {
+	const val HIDE_GAME_PROPERTY = "pandalib.ui.preview.hideGame"
+
 	@JvmStatic
 	fun main(args: Array<String>) {
 		if (!PreviewAssets.available()) fail("Minecraft's assets are not on the class path, so there is nothing to draw with.")
@@ -32,9 +35,11 @@ object UiPreviewMain {
 		PreviewBootstrap.prepare()
 		val roots = ClassRoots.discover()
 		val analysis = PreviewScan.analyze(roots)
-		// The UI always runs in a loader of its own that cannot see the game, even before the first edit.
-		val gameHidden = GameHidingLoader(UiPreviewMain::class.java.classLoader)
-		val session = PreviewSession(ReloadLoader(roots, gameHidden) { true })
+		// The UI always runs in a loader of its own, even before the first edit. Game classes are available to it by
+		// default, so game code that needs no running game works; `-Dpandalib.ui.preview.hideGame=true` refuses them instead.
+		val app = UiPreviewMain::class.java.classLoader
+		val parent = if (System.getProperty(HIDE_GAME_PROPERTY).toBoolean()) GameHidingLoader(app) else app
+		val session = PreviewSession(ReloadLoader(roots, parent) { true })
 		val targets = findPreviews(session.loader, analysis.previewClasses)
 		val initial = targets.firstOrNull { it.label == wanted || it.method == wanted } ?: targets.firstOrNull()
 		if (initial == null) {
@@ -75,7 +80,7 @@ object UiPreviewMain {
 				println("No source folders were found next to the compiled classes, so edits are not picked up.")
 				return@invokeLater
 			}
-			reloader = SourceReloader(roots, analysis.sourceDirs, gameHidden) { loader, error ->
+			reloader = SourceReloader(roots, analysis.sourceDirs, parent) { loader, error ->
 				window.later {
 					if (loader != null) {
 						val latest = PreviewScan.analyze((loader as? ReloadLoader)?.roots ?: roots)

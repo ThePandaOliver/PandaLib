@@ -9,6 +9,7 @@ import java.awt.datatransfer.StringSelection
 /** Tells the UI library what the preview provides: Minecraft's font metrics and the system clipboard. */
 internal object PreviewBootstrap {
 	fun prepare() {
+		UiPlatform.isPreview = true
 		UiPlatform.textMeasurer = PreviewFont
 		UiPlatform.clipboard = object : TextClipboard {
 			override fun getText(): String = runCatching {

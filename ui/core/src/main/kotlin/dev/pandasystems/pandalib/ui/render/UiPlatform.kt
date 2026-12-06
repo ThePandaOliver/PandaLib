@@ -7,6 +7,10 @@ import dev.pandasystems.pandalib.ui.components.interactive.TextClipboard
  * start; until then the defaults let the UI run without either, which is what tests do.
  */
 object UiPlatform {
+	/** Set by the preview. See `isPreview` in the preview package. */
+	@Volatile
+	var isPreview: Boolean = false
+
 	@Volatile
 	var textMeasurer: TextMeasurer = MonospaceTextMeasurer()
 

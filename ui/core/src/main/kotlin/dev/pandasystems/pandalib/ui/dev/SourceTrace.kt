@@ -37,9 +37,6 @@ internal class SourceTrace(val frames: List<SourceFrame>) {
 		/** Where the UI code starts: frames below the composition host belong to whoever is driving the UI. */
 		private val hostClass = CompositionHost::class.java.name
 
-		/** Game and loader code is never where a UI element was written. */
-		private val GAME_PREFIXES = listOf("net.minecraft.", "com.mojang.", "net.neoforged.", "net.fabricmc.", "org.lwjgl.")
-
 		/** The user code that is emitting a node, or null if only library code is (it redrew itself). */
 		fun capture(): SourceTrace? = try {
 			val frames = walker.walk { stream ->
@@ -59,7 +56,7 @@ internal class SourceTrace(val frames: List<SourceFrame>) {
 			if (className.startsWith("java.") || className.startsWith("jdk.") ||
 				className.startsWith("kotlin.") || className.startsWith("kotlinx.")
 			) return false
-			if (GAME_PREFIXES.any(className::startsWith)) return false
+			if (GameClasses.isGame(className)) return false
 			if (className.startsWith(LIBRARY_PREFIX) && '.' in className.substring(LIBRARY_PREFIX.length)) return false
 			return true
 		}

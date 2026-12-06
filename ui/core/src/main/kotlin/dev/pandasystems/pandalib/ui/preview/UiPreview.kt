@@ -10,9 +10,9 @@ package dev.pandasystems.pandalib.ui.preview
  *
  * The function must be a top level extension function on `UiScope` without other parameters.
  *
- * The preview runs without the game. The UI library has no Minecraft in it, and the preview loads your UI classes through
- * a loader that refuses Minecraft and the mod loaders, so code that reaches for the game fails instead of running.
- * Put game access behind a view model that the UI only knows as an interface, and pass a mock one here.
+ * The game is not running in the preview. Game code that needs no running game, such as `Mth`, works; code that needs
+ * one fails with an explanation. Use `isPreview` to leave such parts out, and put game access behind a view model that
+ * the UI only knows as an interface, with a mock one passed here.
  */
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.RUNTIME)

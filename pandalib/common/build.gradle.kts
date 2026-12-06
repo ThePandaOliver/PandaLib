@@ -30,3 +30,8 @@ dependencies {
 }
 
 configurePandaPublishing("pandalib-common")
+
+// Lambdas compiled to named classes can be hot reloaded when passed as UI content.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestmodKotlin") {
+	compilerOptions.freeCompilerArgs.add("-Xlambdas=class")
+}

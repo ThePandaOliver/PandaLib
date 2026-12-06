@@ -16,19 +16,27 @@ import kotlin.coroutines.CoroutineContext
  */
 internal class ManagedComposition(
 	private val coroutineContext: CoroutineContext,
+	guarded: Boolean,
 	private val content: UiScope.() -> Unit
 ) {
+	constructor(coroutineContext: CoroutineContext, content: UiScope.() -> Unit) :
+		this(coroutineContext, HotReloadUi.isEnabled, content)
+
 	private var host: CompositionHost? = null
 	private var saved: RememberSnapshot? = null
 
 	/** The live host, or null if none has been created yet. */
 	val current: CompositionHost? get() = host
 
-	private val guardedContent: UiScope.() -> Unit = if (HotReloadUi.isEnabled) {
+	/** Set when guarded content has thrown, since the error card hides that from the caller. */
+	private var contentFailed = false
+
+	private val guardedContent: UiScope.() -> Unit = if (guarded) {
 		{
 			try {
 				content()
 			} catch (t: Throwable) {
+				contentFailed = true
 				HotReloadStatus.reportError(t)
 				DevErrorCard(t)
 			}
@@ -82,7 +90,15 @@ internal class ManagedComposition(
 		runCatching { old?.dispose() }
 		host = null
 		try {
+			contentFailed = false
 			ensure()
+			if (keepState && contentFailed) {
+				// The carried over values may be what no longer fits the new code, so try once without them.
+				HotReloadStatus.clearError()
+				runCatching { host?.dispose() }
+				host = null
+				ensure()
+			}
 		} catch (t: Throwable) {
 			HotReloadStatus.reportError(t)
 			saved = null

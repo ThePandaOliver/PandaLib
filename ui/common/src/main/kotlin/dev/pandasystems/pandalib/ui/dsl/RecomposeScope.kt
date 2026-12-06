@@ -17,23 +17,21 @@ internal class SlotStorage {
 	@Suppress("UNCHECKED_CAST")
 	fun <T> remember(keys: Array<out Any?>, calculation: () -> T): T {
 		val index = cursor++
-		if (index < values.size) {
-			val existing = values[index] as? RememberedEntry
-			if (existing != null && existing.keys.contentEquals(keys)) {
-				return existing.value as T
-			}
-			// Keys changed: forget old value if it was a RememberObserver
-			(existing?.value as? RememberObserver)?.onForgotten()
-			val newValue = calculation()
-			values[index] = RememberedEntry(keys.copyOf(), newValue)
-			(newValue as? RememberObserver)?.onRemembered()
-			return newValue
-		} else {
-			val newValue = calculation()
-			values.add(RememberedEntry(keys.copyOf(), newValue))
-			(newValue as? RememberObserver)?.onRemembered()
-			return newValue
+		val site: Class<*> = (calculation as Any).javaClass
+		val existing = values.getOrNull(index) as? RememberedEntry
+		// Slots are found by position, which shifts when code is edited or a branch changes. The site check keeps a
+		// value from being handed to a different `remember` call.
+		if (existing != null && isSameSite(existing.site, site) && existing.keys.contentEquals(keys)) {
+			if (existing.site !== site) values[index] = RememberedEntry(site, existing.keys, existing.value)
+			return existing.value as T
 		}
+		// Nothing to reuse: forget the old value if it was a RememberObserver
+		(existing?.value as? RememberObserver)?.onForgotten()
+		val newValue = calculation()
+		val entry = RememberedEntry(site, keys.copyOf(), newValue)
+		if (index < values.size) values[index] = entry else values.add(entry)
+		(newValue as? RememberObserver)?.onRemembered()
+		return newValue
 	}
 
 	/** Entries that may be carried over a hot reload; effects and anything rejected by [isTransferable] become empty slots. */

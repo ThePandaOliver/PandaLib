@@ -22,9 +22,9 @@ import kotlin.jvm.internal.ClassBasedDeclarationContainer
  * It watches the sources next to the anchor class given to [init], compiles changed files of the whitelisted
  * packages (`-Dpandalib.ui.dev.packages`, [include], or else the `ui` package next to the anchor) in-process with the
  * embedded Kotlin compiler (add `kotlin-compiler-embeddable` to your dev runtime), and loads the result in a new
- * [ReloadLoader]. Screens and HUDs created from a function reference, e.g. `ComposableScreen(title, UiScope::MyContent)`,
- * resolve their content through the newest loader on every rebuild. Plain lambdas cannot be re-resolved and are
- * left as they are.
+ * [ReloadLoader]. Screens and HUDs resolve their content through the newest loader on every rebuild. That works for
+ * function references, e.g. `ComposableScreen(title, content = UiScope::MyContent)`, and for lambdas compiled with
+ * `-Xlambdas=class`. Other lambdas cannot be found again and are left as they are.
  *
  * It is dormant unless this is a development environment **and** [init] was called (or
  * `-Dpandalib.ui.dev=true`): nothing is watched, wrapped or compiled otherwise.
@@ -151,15 +151,39 @@ object HotReloadUi {
 
 	// --- Resolving content through the newest loader ---
 
-	/** Content that resolves through the newest loader. Returns [content] itself when dev tools are off or it is a plain lambda. */
+	/** Content that resolves through the newest loader. Returns [content] itself when it cannot be reloaded. */
 	internal fun reloadable(content: UiScope.() -> Unit): UiScope.() -> Unit {
+		if (!enabled) return content
+		if (ReloadableLambda.isSupported(content)) return reloadableLambda(content)?.let { newest -> { newest()(this) } } ?: content
 		val target = Target.of(content) ?: return content
 		return { target.invoke(this) }
 	}
 
 	internal fun <T> reloadable(content: UiScope.(T) -> Unit): UiScope.(T) -> Unit {
+		if (!enabled) return content
+		if (ReloadableLambda.isSupported(content)) return reloadableLambda(content)?.let { newest -> { arg -> newest()(this, arg) } } ?: content
 		val target = Target.of(content) ?: return content
 		return { arg -> target.invoke(this, arg) }
+	}
+
+	/** Supplies the newest version of the lambda [original], or null if its class is not hot reloaded. */
+	private fun <F : Any> reloadableLambda(original: F): (() -> F)? {
+		val name = original.javaClass.name
+		if (!isReloaded(name, "lambda $name")) return null
+		var cached: Pair<ClassLoader, F>? = null
+		return {
+			val current = loader
+			if (current == null) original
+			else cached?.takeIf { it.first === current }?.second
+				?: @Suppress("UNCHECKED_CAST") (ReloadableLambda.recreate(current.loadClass(name), original) as F)
+					.also { cached = current to it }
+		}
+	}
+
+	private fun isReloaded(className: String, description: String): Boolean {
+		if (ReloadPackages.includesClass(packages, className)) return true
+		logger.log(System.Logger.Level.INFO, "UI content $description is outside the hot reload packages (${packages.joinToString()}), so it is not reloaded.")
+		return false
 	}
 
 	private class Target(val original: Class<*>, val name: String, val receiver: Any?) {
@@ -188,18 +212,14 @@ object HotReloadUi {
 
 		companion object {
 			fun of(function: Any): Target? {
-				if (!enabled) return null
 				val ref = function as? CallableReference
 				val owner = (ref?.owner as? ClassBasedDeclarationContainer)?.jClass
 				if (ref == null || owner == null) {
-					logger.log(System.Logger.Level.INFO, "UI content is a plain lambda, so it cannot be hot reloaded. Pass a function reference such as UiScope::MyContent.")
+					logger.log(System.Logger.Level.INFO, "UI content cannot be hot reloaded. Compile your mod with -Xlambdas=class, or pass a function reference such as UiScope::MyContent.")
 					return null
 				}
 				val bound = ref.boundReceiver.takeIf { it !== CallableReference.NO_RECEIVER }
-				if (!ReloadPackages.includesClass(packages, owner.name)) {
-					logger.log(System.Logger.Level.INFO, "UI content ${owner.name}.${ref.name} is outside the hot reload packages (${packages.joinToString()}), so it is not reloaded.")
-					return null
-				}
+				if (!isReloaded(owner.name, "${owner.name}.${ref.name}")) return null
 				return Target(owner, ref.name, bound)
 			}
 		}

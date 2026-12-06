@@ -68,9 +68,17 @@ code. It is off unless you opt in, and it never turns on outside a development e
    `-Dpandalib.ui.dev=true`. The sources next to that class are watched.
 2. Add `kotlin-compiler-embeddable` to your dev runtime classpath (the test mod runs already have it).
    If your sources use `@Serializable`, also add `kotlin-serialization-compiler-plugin-embeddable`.
-3. Create screens and HUDs from a function reference, not a lambda:
-   `ComposableScreen(title, content = UiScope::MyContent)`. Plain lambdas cannot be found again after a
-   recompile, so they are left as they are (the log says so).
+3. To pass lambdas as screen or HUD content (`ComposableScreen(title) { MyContent() }`), compile your mod with
+   `-Xlambdas=class`:
+
+   ```kotlin
+   kotlin {
+       compilerOptions.freeCompilerArgs.add("-Xlambdas=class")
+   }
+   ```
+
+   Without it a lambda cannot be found again after a recompile and is left as it is (the log says so); a function
+   reference, `ComposableScreen(title, content = UiScope::MyContent)`, works either way.
 
 Only whitelisted packages (and their subpackages) are recompiled and swapped. Set them with
 `-Dpandalib.ui.dev.packages=com.example.mymod.ui,com.example.mymod.screens` or `HotReloadUi.include(...)`; without

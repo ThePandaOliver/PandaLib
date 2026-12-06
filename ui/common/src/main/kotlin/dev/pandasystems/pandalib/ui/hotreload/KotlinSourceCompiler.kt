@@ -47,6 +47,7 @@ internal object KotlinSourceCompiler {
 			noStdlib = true
 			noReflect = true
 			suppressWarnings = true
+			lambdas = "class" // so lambdas passed as UI content stay reloadable; see ReloadableLambda
 			friendPaths = friends.map { it.toAbsolutePath().toString() }.toTypedArray()
 			pluginClasspaths = compilerPlugins.map { it.toString() }.toTypedArray()
 		}

@@ -8,6 +8,8 @@ internal data class ScopeId(
 )
 
 internal class RememberedEntry(
+	/** Class of the calculation that produced the value, which identifies the `remember` call; see [isSameSite]. */
+	val site: Class<*>,
 	val keys: Array<out Any?>,
 	val value: Any?
 )
@@ -24,3 +26,19 @@ internal class ScopeSlots(
 class RememberSnapshot internal constructor(
 	internal val scopes: Map<List<ScopeId>, ScopeSlots>
 )
+
+/**
+ * Whether two calculation classes stand for the same `remember` call. Within one class loader that means the same
+ * class. After a hot reload the class is a different one, so its name and result type are compared instead.
+ */
+internal fun isSameSite(old: Class<*>, new: Class<*>): Boolean {
+	if (old === new) return true
+	if (old.classLoader === new.classLoader) return false
+	// Runtime generated lambda classes end in an address that differs every time.
+	return old.name.substringBefore('/') == new.name.substringBefore('/') && resultType(old) == resultType(new)
+}
+
+private fun resultType(calculation: Class<*>): String? = runCatching {
+	calculation.declaredMethods.firstOrNull { it.name == "invoke" && it.parameterCount == 0 && !it.isBridge }
+		?.genericReturnType?.typeName
+}.getOrNull()

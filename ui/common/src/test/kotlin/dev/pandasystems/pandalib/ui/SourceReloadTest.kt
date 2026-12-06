@@ -1,7 +1,7 @@
 package dev.pandasystems.pandalib.ui
 
 import dev.pandasystems.pandalib.ui.dsl.UiScope
-import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
+import dev.pandasystems.pandalib.ui.hotreload.RememberTransfer
 import dev.pandasystems.pandalib.ui.hotreload.KotlinSourceCompiler
 import dev.pandasystems.pandalib.ui.hotreload.ReloadLoader
 import dev.pandasystems.pandalib.ui.hotreload.ReloadPackages
@@ -54,10 +54,10 @@ class SourceReloadTest {
 			assertNotSame(greeterOne, greeterTwo)
 
 			// Values of reloaded classes cannot be carried over; library and plain values can.
-			assertFalse(HotReloadUi.isTransferable(greeterOne.getField("INSTANCE").get(null)))
-			assertTrue(HotReloadUi.isTransferable("text"))
-			assertTrue(HotReloadUi.isTransferable(listOf(1, 2, 3)))
-			assertFalse(HotReloadUi.isTransferable(listOf(1, greeterTwo.getField("INSTANCE").get(null))))
+			assertFalse(RememberTransfer.isTransferable(greeterOne.getField("INSTANCE").get(null)))
+			assertTrue(RememberTransfer.isTransferable("text"))
+			assertTrue(RememberTransfer.isTransferable(listOf(1, 2, 3)))
+			assertFalse(RememberTransfer.isTransferable(listOf(1, greeterTwo.getField("INSTANCE").get(null))))
 		} finally {
 			dir.toFile().deleteRecursively()
 		}

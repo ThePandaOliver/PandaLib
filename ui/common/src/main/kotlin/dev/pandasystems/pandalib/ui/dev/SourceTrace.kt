@@ -1,7 +1,6 @@
 package dev.pandasystems.pandalib.ui.dev
 
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
-import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -67,7 +66,7 @@ internal class SourceTrace(val frames: List<SourceFrame>) {
 		}
 
 		/** Finds the source file of [frame] under the watched modules' source directories. */
-		fun resolveFile(frame: SourceFrame, sourceDirs: Collection<Path> = defaultSourceDirs()): Path? {
+		fun resolveFile(frame: SourceFrame, sourceDirs: Collection<Path>): Path? {
 			val packagePath = frame.className.substringBeforeLast('.', "").replace('.', '/')
 			for (dir in sourceDirs) {
 				val candidate = dir.resolve(packagePath).resolve(frame.file)
@@ -75,7 +74,5 @@ internal class SourceTrace(val frames: List<SourceFrame>) {
 			}
 			return null
 		}
-
-		private fun defaultSourceDirs(): List<Path> = HotReloadUi.sourceDirs
 	}
 }

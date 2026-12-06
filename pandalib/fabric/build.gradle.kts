@@ -44,15 +44,10 @@ dependencies {
 
 	"testmodImplementation"(sourceSets["main"].output)
 	"testmodImplementation"(umbrellaCommonTestmod.output)
-	"testmodRuntimeOnly"(libs.kotlin.compiler.embeddable)
-	"testmodRuntimeOnly"(libs.kotlin.serialization.compiler.plugin)
 }
 
 loom {
 	runs {
-		configureEach {
-			uiDevProperties().forEach { (name, value) -> property(name, value) }
-		}
 		named("client") {
 			client()
 			configName = "Fabric Client"

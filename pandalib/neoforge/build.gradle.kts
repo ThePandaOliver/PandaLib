@@ -31,9 +31,6 @@ val testmod = sourceSets.create("testmod") {
 
 neoForge {
 	runs {
-		configureEach {
-			uiDevProperties().forEach { (name, value) -> systemProperty(name, value) }
-		}
 		create("client") {
 			client()
 			ideName = "NeoForge Client"
@@ -114,8 +111,6 @@ dependencies {
 
 	"testmodImplementation"(sourceSets["main"].output)
 	"testmodImplementation"(umbrellaCommonTestmod.output)
-	"testmodRuntimeOnly"(libs.kotlin.compiler.embeddable)
-	"testmodRuntimeOnly"(libs.kotlin.serialization.compiler.plugin)
 }
 
 tasks.processResources {

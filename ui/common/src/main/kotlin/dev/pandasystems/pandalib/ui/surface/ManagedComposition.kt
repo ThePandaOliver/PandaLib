@@ -6,7 +6,7 @@ import dev.pandasystems.pandalib.ui.dsl.CompositionHost
 import dev.pandasystems.pandalib.ui.dsl.RememberSnapshot
 import dev.pandasystems.pandalib.ui.dsl.UiScope
 import dev.pandasystems.pandalib.ui.hotreload.HotReloadStatus
-import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
+import dev.pandasystems.pandalib.ui.hotreload.RememberTransfer
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -21,7 +21,7 @@ internal class ManagedComposition(
 	private val content: UiScope.() -> Unit
 ) : DevComposition {
 	constructor(coroutineContext: CoroutineContext, content: UiScope.() -> Unit) :
-		this(coroutineContext, HotReloadUi.isEnabled, content)
+		this(coroutineContext, false, content)
 
 	private var host: CompositionHost? = null
 	private var saved: RememberSnapshot? = null
@@ -69,22 +69,11 @@ internal class ManagedComposition(
 		}
 	}
 
-	fun refresh() {
-		val h = host ?: return
-		try {
-			h.invalidateAll()
-			h.recomposeIfNeeded()
-		} catch (t: Throwable) {
-			HotReloadStatus.reportError(t)
-			restart(keepState = true)
-		}
-	}
-
 	/** Dispose and rebuild. Falls back from keeping state, to a clean start, to leaving the error card. */
 	override fun restart(keepState: Boolean) {
 		val old = host
 		saved = if (keepState) {
-			runCatching { old?.captureRememberedState(HotReloadUi::isTransferable) }.getOrNull()
+			runCatching { old?.captureRememberedState(RememberTransfer::isTransferable) }.getOrNull()
 		} else {
 			null
 		}

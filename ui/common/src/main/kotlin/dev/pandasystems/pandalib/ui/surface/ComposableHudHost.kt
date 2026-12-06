@@ -2,7 +2,6 @@ package dev.pandasystems.pandalib.ui.surface
 
 import dev.pandasystems.pandalib.ui.animation.UiFrameClock
 import dev.pandasystems.pandalib.ui.dsl.UiScope
-import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
 import dev.pandasystems.pandalib.ui.render.MinecraftDrawScope
 import dev.pandasystems.pandalib.ui.render.renderUiTree
 import net.minecraft.client.DeltaTracker
@@ -11,20 +10,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 
 class ComposableHudHost(
 	content: UiScope.() -> Unit
-) : ReloadableUiSurface {
-	private val composition = ManagedComposition(MinecraftMainDispatcher, HotReloadUi.reloadable(content))
-
-	init {
-		UiReloadRegistry.register(this)
-	}
-
-	override fun refreshComposition() {
-		composition.refresh()
-	}
-
-	override fun restartComposition(keepState: Boolean) {
-		composition.restart(keepState)
-	}
+) {
+	private val composition = ManagedComposition(MinecraftMainDispatcher, content)
 
 	fun extractRenderState(graphics: GuiGraphicsExtractor, deltaTracker: DeltaTracker) {
 		UiFrameClock.advanceFrame()

@@ -2,7 +2,6 @@ package dev.pandasystems.pandalib.testmod
 
 import dev.pandasystems.pandalib.core.command.ClientCommandRegistry
 import dev.pandasystems.pandalib.ui.dsl.UiScope
-import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
 import dev.pandasystems.pandalib.ui.surface.HudAnchor
 import dev.pandasystems.pandalib.ui.surface.HudOverlayRegistry
 import dev.pandasystems.pandalib.ui.surface.VanillaHudLayer
@@ -19,7 +18,6 @@ object CommonClientTestMod {
 
 	fun initClient() {
 		ClientNetworkTestManager.registerClientHandlers()
-		HotReloadUi.init(CommonClientTestMod::class.java)
 
 		UiShowcaseHooks.openShowcase = {
 			Minecraft.getInstance().setScreenAndShow(createUiShowcaseScreen())
@@ -32,12 +30,6 @@ object CommonClientTestMod {
 						requestOpenUiShowcase()
 						1
 					}
-					.then(
-						literal("reload").executes {
-							HotReloadUi.reloadNow()
-							1
-						}
-					)
 			)
 		}
 

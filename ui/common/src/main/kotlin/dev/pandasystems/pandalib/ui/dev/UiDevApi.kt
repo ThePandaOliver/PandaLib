@@ -102,7 +102,7 @@ object UiDevApi {
 		node.typeKey.let { if (it is Class<*>) it.simpleName else it::class.java.simpleName }.removeSuffix("TypeKey").ifBlank { "Node" }
 
 	/** Opens [frame] in the IDE (see `pandalib.ui.dev.editor`), looking for the file in [sourceDirs]. */
-	fun openInIde(frame: SourceFrame, sourceDirs: Collection<Path>) = IdeBridge.open(frame, sourceDirs = sourceDirs)
+	fun openInIde(frame: SourceFrame, sourceDirs: Collection<Path>) = IdeBridge.open(frame, sourceDirs)
 
 	/** Replaces what needs the running game: text is measured with [measurer], and clicks make no sound. */
 	fun useWithoutGame(measurer: TextMeasurer) {

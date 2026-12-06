@@ -6,8 +6,6 @@ import dev.pandasystems.pandalib.ui.animation.UiFrameClock
 import dev.pandasystems.pandalib.ui.components.container.syncContainerSlotPositions
 import dev.pandasystems.pandalib.ui.dsl.CompositionHost
 import dev.pandasystems.pandalib.ui.dsl.UiScope
-import dev.pandasystems.pandalib.ui.dev.DevOverlay
-import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
 import dev.pandasystems.pandalib.ui.input.CharInputEvent
 import dev.pandasystems.pandalib.ui.input.FocusManager
 import dev.pandasystems.pandalib.ui.input.InputDispatcher
@@ -29,27 +27,14 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	inventory: Inventory,
 	title: Component,
 	content: UiScope.(T) -> Unit
-) : AbstractContainerScreen<T>(menu, inventory, title), ReloadableUiSurface {
+) : AbstractContainerScreen<T>(menu, inventory, title) {
 	protected val focusManager: FocusManager = FocusManager()
 	protected val inputDispatcher: InputDispatcher = InputDispatcher(focusManager)
 
-	private val reloadableContent = HotReloadUi.reloadable(content)
+	private val reloadableContent = content
 	private val composition = ManagedComposition(MinecraftMainDispatcher) { reloadableContent(menu) }
 
 	private val host: CompositionHost? get() = composition.current
-
-	init {
-		UiReloadRegistry.register(this)
-	}
-
-	override fun refreshComposition() {
-		composition.refresh()
-	}
-
-	override fun restartComposition(keepState: Boolean) {
-		focusManager.clearFocus()
-		composition.restart(keepState)
-	}
 
 	override fun init() {
 		super.init()
@@ -68,15 +53,12 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 		UiFrameClock.advanceFrame()
 		val activeHost = composition.layout(width, height)
 		syncContainerSlotPositions(activeHost.rootNode, leftPos, topPos)
-		// While inspecting, the UI sees the pointer as off screen, so nothing hovers or shows a tooltip.
-		val pointerX = if (DevOverlay.blocksInput) -1.0 else mouseX.toDouble()
-		inputDispatcher.updateHover(activeHost.rootNode, pointerX, mouseY.toDouble())
+		inputDispatcher.updateHover(activeHost.rootNode, mouseX.toDouble(), mouseY.toDouble())
 
 		val drawScope = MinecraftDrawScope(graphics, font)
 		renderUiTree(activeHost.rootNode, drawScope)
 
 		super.extractRenderState(graphics, mouseX, mouseY, a)
-		DevOverlay.render(drawScope, activeHost.rootNode, width, height, mouseX, mouseY)
 
 		inputDispatcher.activeCursorType?.let { graphics.requestCursor(it) }
 		if (hoveredSlot == null) {
@@ -96,13 +78,11 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun mouseMoved(x: Double, y: Double) {
-		if (DevOverlay.blocksInput) return
 		val activeHost = host ?: return
 		inputDispatcher.dispatchMouseMoved(activeHost.rootNode, x, y)
 	}
 
 	override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-		if (DevOverlay.mouseClicked(event, doubleClick, host?.rootNode, width, height)) return true
 		val activeHost = host
 		val isBackButton = event.button() == MouseButtons.BACK
 		// Back button is dispatched even over slots, since slots never use it
@@ -118,7 +98,6 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun mouseReleased(event: MouseButtonEvent): Boolean {
-		if (DevOverlay.mouseReleased(event, width, height)) return true
 		val activeHost = host
 		if (activeHost != null && inputDispatcher.dispatchMouseReleased(activeHost.rootNode, event)) {
 			return true
@@ -127,7 +106,6 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
-		if (DevOverlay.mouseDragged(event, width, height)) return true
 		if (inputDispatcher.dispatchMouseDragged(event, dx, dy)) {
 			return true
 		}
@@ -135,7 +113,6 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
-		if (DevOverlay.blocksInput) return true
 		val activeHost = host
 		if (activeHost != null && inputDispatcher.dispatchMouseScrolled(activeHost.rootNode, x, y, scrollX, scrollY)) {
 			return true
@@ -144,7 +121,6 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun keyPressed(event: KeyEvent): Boolean {
-		if (DevOverlay.keyPressed(event.key())) return true
 		val activeHost = host
 		val keyInput = KeyInputEvent.fromMinecraft(event, isDown = true)
 		if (focusManager.dispatchKeyEvent(keyInput)) {
@@ -171,7 +147,6 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun keyReleased(event: KeyEvent): Boolean {
-		if (DevOverlay.blocksInput) return true
 		val keyInput = KeyInputEvent.fromMinecraft(event, isDown = false)
 		if (focusManager.dispatchKeyEvent(keyInput)) {
 			return true
@@ -180,7 +155,6 @@ open class ComposableContainerScreen<T : AbstractContainerMenu>(
 	}
 
 	override fun charTyped(event: CharacterEvent): Boolean {
-		if (DevOverlay.blocksInput) return true
 		val charInput = CharInputEvent.fromMinecraft(event)
 		if (focusManager.dispatchCharEvent(charInput)) {
 			return true

@@ -16,4 +16,8 @@ dependencies {
 	runtimeOnly(libs.kotlin.serialization.compiler.plugin)
 }
 
+tasks.test {
+	jvmArgs("--sun-misc-unsafe-memory-access=allow")
+}
+
 configurePandaPublishing("pandalib-ui-preview")

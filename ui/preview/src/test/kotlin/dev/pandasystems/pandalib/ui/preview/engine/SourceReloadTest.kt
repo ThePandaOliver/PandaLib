@@ -167,6 +167,28 @@ class SourceReloadTest {
 	}
 
 	@Test
+	fun `game side files in the same folder still compile, they just cannot be run from the UI`() {
+		val dir = Files.createTempDirectory("panda-gameside")
+		try {
+			dir.resolve("GameSide.kt").writeText(
+				"""
+				package fx
+				object GameSide { fun title() = net.minecraft.network.chat.Component.literal("game") }
+				""".trimIndent()
+			)
+			val out = dir.resolve("out").createDirectories()
+			KotlinSourceCompiler.compile(listOf(dir.resolve("GameSide.kt")), out, emptyList(), emptyList())
+
+			val loader = ReloadLoader(listOf(out), GameHidingLoader(javaClass.classLoader)) { true }
+			val gameSide = loader.loadClass("fx.GameSide")
+			val failure = runCatching { gameSide.getMethod("title").invoke(gameSide.getField("INSTANCE").get(null)) }.exceptionOrNull()
+			assertTrue(generateSequence(failure) { it.cause }.any { it is ClassNotFoundException || it is NoClassDefFoundError }, failure.toString())
+		} finally {
+			dir.toFile().deleteRecursively()
+		}
+	}
+
+	@Test
 	fun `classes outside the roots and system classes come from the parent`() {
 		val loader = ReloadLoader(emptyList(), javaClass.classLoader) { it.startsWith("hotreloadfixture") }
 		assertSame(String::class.java, loader.loadClass("java.lang.String"))

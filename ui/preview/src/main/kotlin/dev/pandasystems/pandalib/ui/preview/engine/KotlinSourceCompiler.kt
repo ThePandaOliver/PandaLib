@@ -60,18 +60,6 @@ internal object KotlinSourceCompiler {
 		}
 	}
 
-	/** Jars with the game or a mod loader in them. UI code is compiled without them, so using them is an error. */
-	private fun isGameJar(path: Path): Boolean = runCatching {
-		java.util.zip.ZipFile(path.toFile()).use { zip ->
-			GAME_MARKERS.any { zip.getEntry(it) != null }
-		}
-	}.getOrDefault(false)
-
-	private val GAME_MARKERS = listOf(
-		"net/minecraft/client/Minecraft.class", "net/minecraft/world/item/ItemStack.class", "net/minecraft/network/chat/Component.class",
-		"net/fabricmc/loader/api/FabricLoader.class", "net/neoforged/fml/ModList.class"
-	)
-
 	/** Compiler plugins found on the dev runtime classpath. Without them, code relying on one does not compile. */
 	private val compilerPlugins: List<Path> by lazy {
 		staticClasspath.filter { it.fileName.toString().startsWith("kotlin-serialization-compiler-plugin") }
@@ -84,7 +72,7 @@ internal object KotlinSourceCompiler {
 			val p = path?.toAbsolutePath()?.normalize() ?: return
 			val name = p.fileName?.toString().orEmpty()
 			val skipped = name.endsWith(".jar") &&
-				(name.startsWith("kotlin-compiler-") || name.startsWith("kotlin-daemon-") || "-natives-" in name || isGameJar(p))
+				(name.startsWith("kotlin-compiler-") || name.startsWith("kotlin-daemon-") || "-natives-" in name)
 			if (Files.exists(p) && !skipped) result.add(p)
 		}
 		fun add(uri: URI?) = add(

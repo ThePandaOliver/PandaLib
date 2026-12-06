@@ -100,6 +100,7 @@ dependencies { uiPreview("dev.pandasystems.pandalib:pandalib-ui-preview:<version
 tasks.register<JavaExec>("uiPreview") {
     classpath = sourceSets["main"].output + uiPreview
     mainClass.set("dev.pandasystems.pandalib.ui.preview.window.UiPreviewMain")
+    jvmArgs("--sun-misc-unsafe-memory-access=allow") // silences a warning from the embedded Kotlin compiler on Java 24+
 }
 ```
 

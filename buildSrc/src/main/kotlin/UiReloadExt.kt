@@ -25,5 +25,7 @@ fun Project.registerUiPreviewTask(sourceSet: SourceSet, name: String = "uiPrevie
 		classpath = sourceSet.runtimeClasspath
 		mainClass.set("dev.pandasystems.pandalib.ui.preview.window.UiPreviewMain")
 		workingDir = rootProject.projectDir
+		// The embedded Kotlin compiler uses sun.misc.Unsafe, which Java 24+ warns about on every start.
+		jvmArgs("--sun-misc-unsafe-memory-access=allow")
 		uiDevProperties().forEach { (key, value) -> systemProperty(key, value) }
 	}

@@ -32,8 +32,6 @@ The library is written in Kotlin, and some APIs might not be fully supported by 
           - Bytestring
 		- DateTime v0.8.0
 
-The Compose UI library that used to be part of PandaLib is now its own project, PandaCompose.
-
 ### Future Features:
 
 - Config Serializers (TOML, YAML, XML, Properties)

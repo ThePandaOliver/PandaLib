@@ -12,6 +12,11 @@
                   <project path="$PROJECT_DIR$/buildSrc" />
                 </projects>
               </build>
+              <build path="$PROJECT_DIR$/gradle-plugin" name="pandalib-gradle-plugin">
+                <projects>
+                  <project path="$PROJECT_DIR$/gradle-plugin" />
+                </projects>
+              </build>
             </builds>
           </compositeBuild>
         </compositeConfiguration>
@@ -24,6 +29,7 @@
             <option value="$PROJECT_DIR$/core/common" />
             <option value="$PROJECT_DIR$/core/fabric" />
             <option value="$PROJECT_DIR$/core/neoforge" />
+            <option value="$PROJECT_DIR$/gradle-plugin" />
             <option value="$PROJECT_DIR$/networking/common" />
             <option value="$PROJECT_DIR$/networking/fabric" />
             <option value="$PROJECT_DIR$/networking/neoforge" />
@@ -31,7 +37,12 @@
             <option value="$PROJECT_DIR$/pandalib/fabric" />
             <option value="$PROJECT_DIR$/pandalib/neoforge" />
             <option value="$PROJECT_DIR$/ui/common" />
+            <option value="$PROJECT_DIR$/ui/core" />
             <option value="$PROJECT_DIR$/ui/fabric" />
+            <option value="$PROJECT_DIR$/ui/hotreload-agent" />
+            <option value="$PROJECT_DIR$/ui/inspector/common" />
+            <option value="$PROJECT_DIR$/ui/inspector/fabric" />
+            <option value="$PROJECT_DIR$/ui/inspector/neoforge" />
             <option value="$PROJECT_DIR$/ui/neoforge" />
           </set>
         </option>

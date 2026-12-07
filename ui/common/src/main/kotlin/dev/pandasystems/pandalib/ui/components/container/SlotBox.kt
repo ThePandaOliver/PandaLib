@@ -1,5 +1,9 @@
 package dev.pandasystems.pandalib.ui.components.container
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import dev.pandasystems.pandalib.ui.dsl.emitNode
 import dev.pandasystems.pandalib.ui.components.layout.Column
 import dev.pandasystems.pandalib.ui.components.layout.Row
 import dev.pandasystems.pandalib.ui.dsl.UiScope
@@ -15,6 +19,7 @@ private object SlotBoxTypeKey
 
 internal class SlotBinding(val slot: Slot)
 
+@Composable
 fun UiScope.SlotBox(
 	slot: Slot,
 	modifier: Modifier = Modifier,
@@ -47,6 +52,7 @@ fun UiScope.SlotBox(
 	}
 }
 
+@Composable
 fun UiScope.SlotGrid(
 	slots: List<Slot>,
 	columns: Int,
@@ -82,6 +88,7 @@ fun UiScope.SlotGrid(
 /**
  * Renders a standard 3x9 player main inventory followed by a 1x9 hotbar (36 slots starting at [startIndex]).
  */
+@Composable
 fun UiScope.PlayerInventoryGrid(
 	slots: List<Slot>,
 	startIndex: Int = 0,

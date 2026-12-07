@@ -1,5 +1,6 @@
 plugins {
 	id("pandalib.fabric")
+	id("pandalib.compose")
 }
 
 evaluationDependsOn(":pandalib-ui-common")
@@ -9,11 +10,19 @@ base {
 }
 
 dependencies {
+	"common"(project(":pandalib-ui-core")) { isTransitive = false }
+	"shadowCommon"(project(":pandalib-ui-core")) { isTransitive = false }
 	"common"(project(":pandalib-ui-common")) { isTransitive = false }
 	"shadowCommon"(project(":pandalib-ui-common")) { isTransitive = false }
 
 	api(project(":pandalib-core-common"))
 	api(project(":pandalib-core-fabric"))
+
+	// The compiler plugin refers to the runtime by name, so it cannot be relocated: it is nested instead.
+	include(libs.compose.runtime.desktop)
+	include(libs.compose.runtime.annotation.jvm)
+	include(libs.androidx.collection.jvm)
+	include(libs.androidx.annotation.jvm)
 }
 
 tasks.processResources {

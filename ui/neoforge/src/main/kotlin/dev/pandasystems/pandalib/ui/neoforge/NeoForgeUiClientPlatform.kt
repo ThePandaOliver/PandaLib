@@ -1,10 +1,8 @@
 package dev.pandasystems.pandalib.ui.neoforge
 
+import androidx.compose.runtime.Composable
 import com.google.auto.service.AutoService
-import dev.pandasystems.pandalib.core.handles.id
-import dev.pandasystems.pandalib.ui.dev.DevOverlay
 import dev.pandasystems.pandalib.ui.dsl.UiScope
-import dev.pandasystems.pandalib.ui.render.MinecraftDrawScope
 import dev.pandasystems.pandalib.ui.surface.ComposableHudHost
 import dev.pandasystems.pandalib.ui.surface.HudAnchor
 import dev.pandasystems.pandalib.ui.surface.UiClientPlatform
@@ -19,7 +17,7 @@ class NeoForgeUiClientPlatform : UiClientPlatform {
 	override fun registerHud(
 		id: Identifier,
 		anchor: HudAnchor,
-		content: UiScope.() -> Unit,
+		content: @Composable UiScope.() -> Unit,
 	) {
 		val hudHost = ComposableHudHost(content)
 		val layer = GuiLayer { graphics, deltaTracker ->
@@ -62,10 +60,6 @@ class NeoForgeUiClientPlatform : UiClientPlatform {
 		}
 
 		internal fun onRegisterGuiLayers(event: RegisterGuiLayersEvent) {
-			// Draw-only dev indicator layer; renders nothing unless UI dev tools are on and a reload is running.
-			event.registerAboveAll(id("pandalib_ui", "dev_indicator")) { graphics, _ ->
-				DevOverlay.renderHud(MinecraftDrawScope(graphics), graphics.guiWidth(), graphics.guiHeight())
-			}
 			synchronized(queuedActions) {
 				queuedActions.forEach { it(event) }
 				queuedActions.clear()

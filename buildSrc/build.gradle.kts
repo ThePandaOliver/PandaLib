@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
 	implementation(pluginDep(libs.plugins.kotlin.jvm))
+	implementation(pluginDep(libs.plugins.kotlin.compose))
 	implementation(pluginDep(libs.plugins.kotlin.serialization))
 	implementation(pluginDep(libs.plugins.ksp))
 	implementation(pluginDep(libs.plugins.shadow))

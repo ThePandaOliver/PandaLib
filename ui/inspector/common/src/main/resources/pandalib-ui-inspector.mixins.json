@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "dev.pandasystems.pandalib.ui.inspector.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "minVersion": "0.8",
+  "client": [
+    "GuiMixin",
+    "KeyboardHandlerMixin",
+    "MainMixin",
+    "MinecraftMixin",
+    "MouseHandlerMixin",
+    "WindowMixin"
+  ],
+  "mixins": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

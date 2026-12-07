@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.testmod.ui
 
+import androidx.compose.runtime.Composable
 import dev.pandasystems.pandalib.ui.animation.animateColorAsState
 import dev.pandasystems.pandalib.ui.animation.animateFloatAsState
 import dev.pandasystems.pandalib.ui.components.display.HorizontalDivider
@@ -25,40 +26,33 @@ import dev.pandasystems.pandalib.ui.modifier.fillMaxWidth
 import dev.pandasystems.pandalib.ui.modifier.padding
 import dev.pandasystems.pandalib.ui.modifier.size
 import dev.pandasystems.pandalib.ui.modifier.width
+import dev.pandasystems.pandalib.ui.render.UiItem
 import dev.pandasystems.pandalib.ui.render.PandaTheme
-import dev.pandasystems.pandalib.ui.state.getValue
-import dev.pandasystems.pandalib.ui.state.mutableStateOf
-import dev.pandasystems.pandalib.ui.state.setValue
-import dev.pandasystems.pandalib.ui.surface.ComposableScreen
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.pandasystems.pandalib.ui.unit.Alignment
 import dev.pandasystems.pandalib.ui.unit.Arrangement
-import net.minecraft.network.chat.Component
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 
-object UiShowcaseState {
-	val count = mutableStateOf(0)
-	val enabled = mutableStateOf(true)
-	val showHud = mutableStateOf(false)
-	val sliderValue = mutableStateOf(0.4f)
-	val text = mutableStateOf("Hello PandaLib")
+/**
+ * What the showcase shows, kept outside the composition: it survives closing the screen and a hot reload, and the HUD
+ * reads the same values.
+ */
+class UiShowcaseState {
+	var count by mutableStateOf(0)
+	var enabled by mutableStateOf(true)
+	var showHud by mutableStateOf(false)
+	var sliderValue by mutableStateOf(0.4f)
+	var text by mutableStateOf("Hello PandaLib")
 }
 
-fun createUiShowcaseScreen(): ComposableScreen {
-	return ComposableScreen(title = Component.literal("PandaLib UI Showcase")) { UiShowcaseScreenContent() }
-}
-
-fun UiScope.UiShowcaseScreenContent() {
-	var count by remember { mutableStateOf(0) }
-	var enabled by remember { mutableStateOf(true) }
-	var showHud by remember { mutableStateOf(false) }
-	var sliderValue by remember { mutableStateOf(0.4f) }
-	var text by remember { mutableStateOf("Hello PandaLib") }
+@Composable
+fun UiScope.UiShowcaseScreenContent(state: UiShowcaseState) {
 	val lazyState = rememberLazyListState(estimatedItemHeight = 18)
 
-	val animatedProgress = animateFloatAsState(if (enabled) sliderValue else 0f)
+	val animatedProgress = animateFloatAsState(if (state.enabled) state.sliderValue else 0f)
 	val badgeColor = animateColorAsState(
-		if (enabled) PandaTheme.Colors.Primary else PandaTheme.Colors.SurfaceVariant
+		if (state.enabled) PandaTheme.Colors.Primary else PandaTheme.Colors.SurfaceVariant
 	)
 
 	Box(
@@ -79,14 +73,12 @@ fun UiScope.UiShowcaseScreenContent() {
 				verticalAlignment = Alignment.CenterVertically
 			) {
 				Text("PandaLib Compose UI", color = PandaTheme.Colors.TextPrimary)
-				Text("PandaLib Compose UI", color = PandaTheme.Colors.TextPrimary)
-				Text("PandaLib Compose UI", color = PandaTheme.Colors.TextPrimary)
 				Box(
 					modifier = Modifier
 						.background(badgeColor.value)
 						.padding(horizontal = 6, vertical = 2)
 				) {
-					Text("#$count", color = PandaTheme.Colors.OnPrimary)
+					Text("#${state.count}", color = PandaTheme.Colors.OnPrimary)
 				}
 			}
 
@@ -97,32 +89,32 @@ fun UiScope.UiShowcaseScreenContent() {
 				verticalAlignment = Alignment.CenterVertically
 			) {
 				ItemIcon(
-					stack = ItemStack(Items.DIAMOND),
+					item = UiItem.of("diamond"),
 					modifier = Modifier.tooltip("Showcase Item")
 				)
 				Button(
 					text = "Increment",
-					onClick = { count++ },
-					enabled = enabled
+					onClick = { state.count++ },
+					enabled = state.enabled
 				)
 				Checkbox(
-					checked = enabled,
-					onCheckedChange = { enabled = it },
+					checked = state.enabled,
+					onCheckedChange = { state.enabled = it },
 					label = "Active"
 				)
 			}
 
 			Checkbox(
-				checked = showHud,
-				onCheckedChange = { showHud = it },
+				checked = state.showHud,
+				onCheckedChange = { state.showHud = it },
 				label = "Show Demo HUD Overlay"
 			)
 
 			Slider(
-				value = sliderValue,
-				onValueChange = { sliderValue = it },
+				value = state.sliderValue,
+				onValueChange = { state.sliderValue = it },
 				modifier = Modifier.fillMaxWidth(),
-				enabled = enabled,
+				enabled = state.enabled,
 				label = { v -> "${(v * 100).toInt()}%" }
 			)
 
@@ -132,8 +124,8 @@ fun UiScope.UiShowcaseScreenContent() {
 			)
 
 			TextField(
-				value = text,
-				onValueChange = { text = it },
+				value = state.text,
+				onValueChange = { state.text = it },
 				modifier = Modifier.fillMaxWidth(),
 				placeholder = "Type something..."
 			)
@@ -154,8 +146,9 @@ fun UiScope.UiShowcaseScreenContent() {
 	}
 }
 
-fun UiScope.UiShowcaseHudOverlay() {
-	if (!UiShowcaseState.showHud.value) return
+@Composable
+fun UiScope.UiShowcaseHudOverlay(state: UiShowcaseState) {
+	if (!state.showHud) return
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
@@ -171,9 +164,10 @@ fun UiScope.UiShowcaseHudOverlay() {
 		) {
 			Text("PandaLib HUD", color = PandaTheme.Colors.TextPrimary)
 			Text(
-				"Count: ${UiShowcaseState.count.value}  Slider: ${(UiShowcaseState.sliderValue.value * 100).toInt()}%",
+				"Count: ${state.count}  Slider: ${(state.sliderValue * 100).toInt()}%",
 				color = PandaTheme.Colors.TextSecondary
 			)
 		}
 	}
 }
+

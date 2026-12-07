@@ -1,38 +1,41 @@
 package dev.pandasystems.pandalib.ui.surface
 
-import dev.pandasystems.pandalib.ui.animation.UiFrameClock
+import androidx.compose.runtime.Composable
 import dev.pandasystems.pandalib.ui.dsl.UiScope
-import dev.pandasystems.pandalib.ui.hotreload.HotReloadUi
-import dev.pandasystems.pandalib.ui.render.MinecraftDrawScope
+import dev.pandasystems.pandalib.ui.dsl.ManagedComposition
+import dev.pandasystems.pandalib.ui.minecraft.MinecraftDrawScope
+import dev.pandasystems.pandalib.ui.minecraft.MinecraftUi
+import dev.pandasystems.pandalib.ui.minecraft.dispatchMouseClicked
+import dev.pandasystems.pandalib.ui.minecraft.dispatchMouseDragged
+import dev.pandasystems.pandalib.ui.minecraft.dispatchMouseReleased
+import dev.pandasystems.pandalib.ui.minecraft.fromMinecraft
+import dev.pandasystems.pandalib.ui.minecraft.toCursorType
+import dev.pandasystems.pandalib.ui.minecraft.toFormattedCharSequence
+import dev.pandasystems.pandalib.ui.render.drawErrorOverlay
 import dev.pandasystems.pandalib.ui.render.renderUiTree
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
 class ComposableHudHost(
-	content: UiScope.() -> Unit
-) : ReloadableUiSurface {
-	private val composition = ManagedComposition(MinecraftMainDispatcher, HotReloadUi.reloadable(content))
+	content: @Composable UiScope.() -> Unit
+) {
+	private val composition = ManagedComposition(MinecraftUi.content(content))
 
 	init {
-		UiReloadRegistry.register(this)
-	}
-
-	override fun refreshComposition() {
-		composition.refresh()
-	}
-
-	override fun restartComposition(keepState: Boolean) {
-		composition.restart(keepState)
+		MinecraftUi.install()
 	}
 
 	fun extractRenderState(graphics: GuiGraphicsExtractor, deltaTracker: DeltaTracker) {
-		UiFrameClock.advanceFrame()
 		val width = graphics.guiWidth()
 		val height = graphics.guiHeight()
-		val activeHost = composition.layout(width, height)
 		val drawScope = MinecraftDrawScope(graphics, Minecraft.getInstance().font)
-		renderUiTree(activeHost.rootNode, drawScope)
+		composition.use { host ->
+			host.layout(width, height)
+			renderUiTree(host.rootNode, drawScope)
+		}
+		// Half height, so a broken overlay does not hide the whole game
+		composition.error?.let { drawScope.drawErrorOverlay(it, width, height / 2) }
 	}
 
 	fun dispose() {

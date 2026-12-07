@@ -1,6 +1,7 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.jvm.tasks.Jar
+import org.gradle.language.jvm.tasks.ProcessResources
 
 plugins {
 	id("pandalib.kotlin")
@@ -65,3 +66,18 @@ tasks.named("assemble") {
 }
 
 setPrimaryBuildArchive(shadowJarTask)
+
+// Fills in the mod metadata. A module overrides values in its own gradle.properties.
+// The configuration cache cannot store a lambda that refers to the script or the project, so what the copy action uses
+// is a local map of plain strings, made up front.
+tasks.named<ProcessResources>("processResources") {
+	val metadata: Map<String, String> = listOf(
+		"mod_id", "mod_name", "mod_version", "mod_description", "mod_authors", "mod_license",
+		"minecraft_version", "neoforge_version"
+	).associateWith { project.property(it).toString() }
+	val templates = listOf("META-INF/neoforge.mods.toml", "pack.mcmeta", "${project.name}.mixins.json")
+	inputs.properties(metadata)
+	filesMatching(templates) {
+		expand(metadata)
+	}
+}

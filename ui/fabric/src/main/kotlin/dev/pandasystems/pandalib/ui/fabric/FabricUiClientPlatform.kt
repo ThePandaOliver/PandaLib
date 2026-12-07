@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.ui.fabric
 
+import androidx.compose.runtime.Composable
 import com.google.auto.service.AutoService
 import dev.pandasystems.pandalib.ui.dsl.UiScope
 import dev.pandasystems.pandalib.ui.surface.ComposableHudHost
@@ -16,7 +17,7 @@ class FabricUiClientPlatform : UiClientPlatform {
 	override fun registerHud(
 		id: Identifier,
 		anchor: HudAnchor,
-		content: UiScope.() -> Unit,
+		content: @Composable UiScope.() -> Unit,
 	) {
 		val hudHost = ComposableHudHost(content)
 		val element = HudElement { graphics, deltaTracker ->

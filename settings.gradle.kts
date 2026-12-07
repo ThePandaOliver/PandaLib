@@ -1,4 +1,6 @@
 pluginManagement {
+	// The hot reload Gradle plugin, used by the test mod
+	includeBuild("gradle-plugin")
 	repositories {
 		mavenLocal()
 		maven("https://maven.architectury.dev/") { name = "Architectury" }
@@ -30,9 +32,14 @@ includeSubproject(":pandalib-networking-common", "networking/common")
 includeSubproject(":pandalib-networking-fabric", "networking/fabric")
 includeSubproject(":pandalib-networking-neoforge", "networking/neoforge")
 
+includeSubproject(":pandalib-ui-hotreload-agent", "ui/hotreload-agent")
+includeSubproject(":pandalib-ui-core", "ui/core")
 includeSubproject(":pandalib-ui-common", "ui/common")
 includeSubproject(":pandalib-ui-fabric", "ui/fabric")
 includeSubproject(":pandalib-ui-neoforge", "ui/neoforge")
+includeSubproject(":pandalib-ui-inspector-common", "ui/inspector/common")
+includeSubproject(":pandalib-ui-inspector-fabric", "ui/inspector/fabric")
+includeSubproject(":pandalib-ui-inspector-neoforge", "ui/inspector/neoforge")
 
 includeSubproject(":pandalib-common", "pandalib/common")
 includeSubproject(":pandalib-fabric", "pandalib/fabric")

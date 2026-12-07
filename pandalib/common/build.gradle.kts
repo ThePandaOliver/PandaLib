@@ -1,5 +1,6 @@
 plugins {
 	id("pandalib.common")
+	id("pandalib.compose")
 }
 
 base {
@@ -27,11 +28,9 @@ dependencies {
 	api(project(":pandalib-ui-common"))
 
 	"testmodImplementation"(sourceSets["main"].output)
+	// The self-test drives the inspector; the loader projects bring it at runtime
+	"testmodCompileOnly"(project(":pandalib-ui-inspector-common"))
 }
 
 configurePandaPublishing("pandalib-common")
 
-// Lambdas compiled to named classes can be hot reloaded when passed as UI content.
-tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestmodKotlin") {
-	compilerOptions.freeCompilerArgs.add("-Xlambdas=class")
-}

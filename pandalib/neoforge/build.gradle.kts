@@ -1,5 +1,6 @@
 plugins {
 	id("pandalib.neoforge")
+	id("dev.pandasystems.pandalib.hotreload")
 }
 
 evaluationDependsOn(":pandalib-common")
@@ -29,11 +30,13 @@ val testmod = sourceSets.create("testmod") {
 	runtimeClasspath += sourceSets["main"].output + umbrellaCommonSourceSets["main"].output + umbrellaCommonTestmod.output
 }
 
+pandalibHotReload {
+	watch(testmod)
+	watch(umbrellaCommonTestmod)
+}
+
 neoForge {
 	runs {
-		configureEach {
-			uiDevProperties().forEach { (name, value) -> systemProperty(name, value) }
-		}
 		create("client") {
 			client()
 			ideName = "NeoForge Client"
@@ -52,6 +55,28 @@ neoForge {
 			ideName = "Test NeoForge Client"
 			ideFolderName = "Test NeoForge"
 			gameDirectory.set(rootProject.file(".runs/client"))
+			// For trying the inspector's views and modes: -Ppandalib.inspector.view=ingame
+			listOf("view", "mode").forEach { option ->
+				providers.gradleProperty("pandalib.inspector.$option").orNull?.let { systemProperty("pandalib.inspector.$option", it) }
+			}
+			if (providers.gradleProperty("selfTest").isPresent) {
+				// Drives the test mod and quits, in its own game directory. See SelfTest.
+				gameDirectory.set(rootProject.file(".runs/selftest-neoforge"))
+				systemProperty("pandalib.testmod.selftest", "true")
+				// It drives the in-game panel
+				systemProperty("pandalib.inspector.view", "ingame")
+				programArguments.addAll("--quickPlaySingleplayer", "selftest")
+			}
+		}
+		named("clientHotReload") {
+			sourceSet = testmod
+			gameDirectory.set(rootProject.file(".runs/client"))
+			if (providers.gradleProperty("selfTest").isPresent) {
+				gameDirectory.set(rootProject.file(".runs/selftest-neoforge"))
+				systemProperty("pandalib.testmod.selftest", "hotreload")
+				systemProperty("pandalib.inspector.view", "ingame")
+				programArguments.addAll("--quickPlaySingleplayer", "selftest")
+			}
 		}
 		create("testmodServer") {
 			server()
@@ -114,25 +139,10 @@ dependencies {
 
 	"testmodImplementation"(sourceSets["main"].output)
 	"testmodImplementation"(umbrellaCommonTestmod.output)
-	"testmodRuntimeOnly"(libs.kotlin.compiler.embeddable)
-	"testmodRuntimeOnly"(libs.kotlin.serialization.compiler.plugin)
-}
+	// A development tool: for the test mod only, never part of the library jar
+	"testmodImplementation"(project(":pandalib-ui-inspector-neoforge"))
 
-tasks.processResources {
-	val replaceProperties = mapOf(
-		"mod_id" to project.property("mod_id"),
-		"mod_name" to project.property("mod_name"),
-		"mod_version" to project.property("mod_version"),
-		"mod_description" to project.property("mod_description"),
-		"mod_authors" to project.property("mod_authors"),
-		"mod_license" to project.property("mod_license"),
-		"minecraft_version" to project.property("minecraft_version"),
-		"neoforge_version" to project.property("neoforge_version")
-	)
-	inputs.properties(replaceProperties)
-	filesMatching(listOf("META-INF/neoforge.mods.toml", "pack.mcmeta")) {
-		expand(replaceProperties)
-	}
+	"pandalibHotReloadAgent"(project(":pandalib-ui-hotreload-agent"))
 }
 
 configurePandaPublishing("pandalib-neoforge")

@@ -14,14 +14,14 @@
 	"license": "${mod_license}",
 	"icon": "assets/pandalib/icon.png",
 	"environment": "*",
-	"mixins": [
-		"pandalib-ui.mixins.json"
-	],
 	"entrypoints": {
 		"client": [
 			"dev.pandasystems.pandalib.ui.fabric.FabricUiClientInit"
 		]
 	},
+	"mixins": [
+		"pandalib-ui.mixins.json"
+	],
 	"depends": {
 		"pandalib_core": "*",
 		"fabricloader": ">=${fabric_loader_version}",

@@ -38,10 +38,3 @@ type = "required"
 versionRange = "*"
 ordering = "AFTER"
 side = "BOTH"
-
-[[dependencies."${mod_id}"]]
-modId = "pandalib_ui"
-type = "required"
-versionRange = "*"
-ordering = "AFTER"
-side = "BOTH"

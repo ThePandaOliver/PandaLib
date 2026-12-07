@@ -8,27 +8,12 @@ import dev.pandasystems.pandalib.core.registry.DeferredRegistry
 import dev.pandasystems.pandalib.testmod.networking.NetworkTestManager
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
-import net.minecraft.world.InteractionHand
-import net.minecraft.world.InteractionResult
-import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.Item
-import net.minecraft.world.level.Level
-
-object UiShowcaseHooks {
-	var openShowcase: (() -> Unit)? = null
-}
 
 object CommonTestMod {
 	val items = DeferredRegistry.create(Registries.ITEM)
 	val testItem = items.register(id("pandalib_test", "test_item")) { key ->
-		object : Item(Properties().setId(key)) {
-			override fun use(level: Level, player: Player, hand: InteractionHand): InteractionResult {
-				if (level.isClientSide) {
-					UiShowcaseHooks.openShowcase?.invoke()
-				}
-				return InteractionResult.SUCCESS
-			}
-		}
+		Item(Item.Properties().setId(key))
 	}
 
 	fun init() {

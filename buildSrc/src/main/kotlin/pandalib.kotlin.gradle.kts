@@ -16,9 +16,6 @@ plugins {
 repositories {
 	mavenLocal()
 	mavenCentral()
-	google {
-		content { includeGroupByRegex("androidx\\..*") }
-	}
 }
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")

@@ -17,6 +17,7 @@ import dev.pandasystems.pandalib.core.event.EntityTrackingEvents;
 import dev.pandasystems.pandalib.core.event.Event;
 import dev.pandasystems.pandalib.core.event.EventKt;
 import dev.pandasystems.pandalib.core.event.EventPriority;
+import dev.pandasystems.pandalib.core.event.ExplosionAfterBlocksEventContext;
 import dev.pandasystems.pandalib.core.event.ExplosionDetonateEventContext;
 import dev.pandasystems.pandalib.core.event.ExplosionEvents;
 import dev.pandasystems.pandalib.core.event.ExplosionStartEventContext;
@@ -29,9 +30,15 @@ import dev.pandasystems.pandalib.core.event.LivingDeathEventContext;
 import dev.pandasystems.pandalib.core.event.ModLifecycleEvents;
 import dev.pandasystems.pandalib.core.event.ModSetupEventContext;
 import dev.pandasystems.pandalib.core.event.ModifyDefaultItemComponentsEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerAbortMiningEventContext;
 import dev.pandasystems.pandalib.core.event.PlayerAttackBlockEventContext;
 import dev.pandasystems.pandalib.core.event.PlayerAttackEntityEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerBreakSpeedEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerHarvestCheckEventContext;
 import dev.pandasystems.pandalib.core.event.PlayerInteractionEvents;
+import dev.pandasystems.pandalib.core.event.PlayerMiningEvents;
+import dev.pandasystems.pandalib.core.event.PlayerStartMiningEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerStopMiningEventContext;
 import dev.pandasystems.pandalib.core.event.PlayerTickEventContext;
 import dev.pandasystems.pandalib.core.event.PlayerTickEvents;
 import dev.pandasystems.pandalib.core.event.PlayerUseBlockEventContext;
@@ -276,6 +283,14 @@ public class JavaInteropTest {
         PlayerInteractionEvents.getAttackBlock().subscribe(ctx -> { }).unsubscribe();
         PlayerInteractionEvents.getUseEntity().subscribe(ctx -> { }).unsubscribe();
         PlayerInteractionEvents.getAttackEntity().subscribe(ctx -> { }).unsubscribe();
+        PlayerMiningEvents.getBreakSpeed().subscribe(ctx -> {
+            ctx.multiplySpeed(1.5f);
+            ctx.addSpeed(0.5f);
+        }).unsubscribe();
+        PlayerMiningEvents.getHarvestCheck().subscribe(ctx -> ctx.setCanHarvest(true)).unsubscribe();
+        PlayerMiningEvents.getStartMining().subscribe(Cancellable::cancel).unsubscribe();
+        PlayerMiningEvents.getStopMining().subscribe(Cancellable::cancel).unsubscribe();
+        PlayerMiningEvents.getAbortMining().subscribe(ctx -> { }).unsubscribe();
         BlockEvents.getBlockPlace().subscribe(ctx -> { }).unsubscribe();
         ServerEntityEvents.getEntityLoad().subscribe(ctx -> { }).unsubscribe();
         ServerEntityEvents.getEntityUnload().subscribe(ctx -> { }).unsubscribe();
@@ -287,6 +302,12 @@ public class JavaInteropTest {
         ServerChunkEvents.getChunkUnload().subscribe(ctx -> { }).unsubscribe();
         ExplosionEvents.getStart().subscribe(ctx -> { }).unsubscribe();
         ExplosionEvents.getDetonate().subscribe(ctx -> { }).unsubscribe();
+        ExplosionEvents.getAfterBlocks().subscribe(ctx -> {
+            ctx.getLevel();
+            ctx.getCenter();
+            ctx.getRadius();
+            ctx.getAffectedBlocks();
+        }).unsubscribe();
 
         ResourceKey<CreativeModeTab> testTabKey = ResourceKey.create(
             Registries.CREATIVE_MODE_TAB,
@@ -449,6 +470,11 @@ public class JavaInteropTest {
         final Event<PlayerAttackBlockEventContext> playerAttackBlock = EventKt.event();
         final Event<PlayerUseEntityEventContext> playerUseEntity = EventKt.event();
         final Event<PlayerAttackEntityEventContext> playerAttackEntity = EventKt.event();
+        final Event<PlayerBreakSpeedEventContext> playerBreakSpeed = EventKt.event();
+        final Event<PlayerHarvestCheckEventContext> playerHarvestCheck = EventKt.event();
+        final Event<PlayerStartMiningEventContext> playerStartMining = EventKt.event();
+        final Event<PlayerStopMiningEventContext> playerStopMining = EventKt.event();
+        final Event<PlayerAbortMiningEventContext> playerAbortMining = EventKt.event();
         final Event<BlockPlaceEventContext> blockPlace = EventKt.event();
         final Event<EntityTrackingEventContext> entityStartTracking = EventKt.event();
         final Event<EntityTrackingEventContext> entityStopTracking = EventKt.event();
@@ -460,6 +486,7 @@ public class JavaInteropTest {
         final Event<LivingDeathEventContext> livingAfterDeath = EventKt.event();
         final Event<ExplosionStartEventContext> explosionStart = EventKt.event();
         final Event<ExplosionDetonateEventContext> explosionDetonate = EventKt.event();
+        final Event<ExplosionAfterBlocksEventContext> explosionAfterBlocks = EventKt.event();
 
         @Override public Event<ModSetupEventContext> getCommonSetup() { return commonSetup; }
         @Override public Event<TagsLoadedEventContext> getTagsLoaded() { return tagsLoaded; }
@@ -496,6 +523,11 @@ public class JavaInteropTest {
         @Override public Event<PlayerAttackBlockEventContext> getPlayerAttackBlock() { return playerAttackBlock; }
         @Override public Event<PlayerUseEntityEventContext> getPlayerUseEntity() { return playerUseEntity; }
         @Override public Event<PlayerAttackEntityEventContext> getPlayerAttackEntity() { return playerAttackEntity; }
+        @Override public Event<PlayerBreakSpeedEventContext> getPlayerBreakSpeed() { return playerBreakSpeed; }
+        @Override public Event<PlayerHarvestCheckEventContext> getPlayerHarvestCheck() { return playerHarvestCheck; }
+        @Override public Event<PlayerStartMiningEventContext> getPlayerStartMining() { return playerStartMining; }
+        @Override public Event<PlayerStopMiningEventContext> getPlayerStopMining() { return playerStopMining; }
+        @Override public Event<PlayerAbortMiningEventContext> getPlayerAbortMining() { return playerAbortMining; }
         @Override public Event<BlockPlaceEventContext> getBlockPlace() { return blockPlace; }
         @Override public Event<EntityTrackingEventContext> getEntityStartTracking() { return entityStartTracking; }
         @Override public Event<EntityTrackingEventContext> getEntityStopTracking() { return entityStopTracking; }
@@ -507,6 +539,7 @@ public class JavaInteropTest {
         @Override public Event<LivingDeathEventContext> getLivingAfterDeath() { return livingAfterDeath; }
         @Override public Event<ExplosionStartEventContext> getExplosionStart() { return explosionStart; }
         @Override public Event<ExplosionDetonateEventContext> getExplosionDetonate() { return explosionDetonate; }
+        @Override public Event<ExplosionAfterBlocksEventContext> getExplosionAfterBlocks() { return explosionAfterBlocks; }
     }
 
     private static final class FakeClientEventPlatform implements ClientEventPlatform {

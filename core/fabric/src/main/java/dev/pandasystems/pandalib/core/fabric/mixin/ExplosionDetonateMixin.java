@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
@@ -58,6 +59,11 @@ public abstract class ExplosionDetonateMixin {
 		List<BlockPos> blocks = this.pandalib$pendingBlocks != null ? this.pandalib$pendingBlocks : new ArrayList<>();
 		ExplosionEvents.dispatchDetonate(this.level, (ServerExplosion) (Object) this, blocks, entities);
 		return entities;
+	}
+
+	@Inject(method = "interactWithBlocks", at = @At("TAIL"))
+	private void pandalib$onExplosionAfterBlocks(List<BlockPos> targetBlocks, CallbackInfo ci) {
+		ExplosionEvents.dispatchAfterBlocks(this.level, (ServerExplosion) (Object) this, targetBlocks);
 	}
 
 	@Inject(method = "explode", at = @At("RETURN"))

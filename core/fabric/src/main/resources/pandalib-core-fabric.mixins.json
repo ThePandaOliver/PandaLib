@@ -6,10 +6,12 @@
   "client": [
   ],
   "mixins": [
+    "BlockBehaviourMiningMixin",
     "BlockPlaceMixin",
     "ExplosionDetonateMixin",
     "ExplosionStartMixin",
-    "PlayerTickEventMixin"
+    "PlayerTickEventMixin",
+    "ServerPlayerGameModeMiningMixin"
   ],
   "injectors": {
     "defaultRequire": 1

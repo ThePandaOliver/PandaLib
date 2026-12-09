@@ -4,6 +4,7 @@ import dev.pandasystems.pandalib.core.event.BlockPlaceEventContext
 import dev.pandasystems.pandalib.core.event.CreativeTabModifyEventContext
 import dev.pandasystems.pandalib.core.event.EntityTrackingEventContext
 import dev.pandasystems.pandalib.core.event.Event
+import dev.pandasystems.pandalib.core.event.ExplosionAfterBlocksEventContext
 import dev.pandasystems.pandalib.core.event.ExplosionDetonateEventContext
 import dev.pandasystems.pandalib.core.event.ExplosionStartEventContext
 import dev.pandasystems.pandalib.core.event.LivingAfterDamageEventContext
@@ -12,8 +13,13 @@ import dev.pandasystems.pandalib.core.event.LivingAllowDeathEventContext
 import dev.pandasystems.pandalib.core.event.LivingDeathEventContext
 import dev.pandasystems.pandalib.core.event.ModSetupEventContext
 import dev.pandasystems.pandalib.core.event.ModifyDefaultItemComponentsEventContext
+import dev.pandasystems.pandalib.core.event.PlayerAbortMiningEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAttackBlockEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAttackEntityEventContext
+import dev.pandasystems.pandalib.core.event.PlayerBreakSpeedEventContext
+import dev.pandasystems.pandalib.core.event.PlayerHarvestCheckEventContext
+import dev.pandasystems.pandalib.core.event.PlayerStartMiningEventContext
+import dev.pandasystems.pandalib.core.event.PlayerStopMiningEventContext
 import dev.pandasystems.pandalib.core.event.PlayerTickEventContext
 import dev.pandasystems.pandalib.core.event.PlayerUseBlockEventContext
 import dev.pandasystems.pandalib.core.event.PlayerUseEntityEventContext
@@ -82,6 +88,12 @@ interface CommonEventPlatform {
 	val playerUseEntity: Event<PlayerUseEntityEventContext>
 	val playerAttackEntity: Event<PlayerAttackEntityEventContext>
 
+	val playerBreakSpeed: Event<PlayerBreakSpeedEventContext>
+	val playerHarvestCheck: Event<PlayerHarvestCheckEventContext>
+	val playerStartMining: Event<PlayerStartMiningEventContext>
+	val playerStopMining: Event<PlayerStopMiningEventContext>
+	val playerAbortMining: Event<PlayerAbortMiningEventContext>
+
 	val blockPlace: Event<BlockPlaceEventContext>
 
 	val entityStartTracking: Event<EntityTrackingEventContext>
@@ -96,4 +108,5 @@ interface CommonEventPlatform {
 
 	val explosionStart: Event<ExplosionStartEventContext>
 	val explosionDetonate: Event<ExplosionDetonateEventContext>
+	val explosionAfterBlocks: Event<ExplosionAfterBlocksEventContext>
 }

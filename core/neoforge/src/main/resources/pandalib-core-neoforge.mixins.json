@@ -6,7 +6,8 @@
   "client": [
   ],
   "mixins": [
-    "BlockBreakEventMixin"
+    "BlockBreakEventMixin",
+    "ExplosionAfterBlocksMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,8 +1,10 @@
 package dev.pandasystems.pandalib.core.neoforge.event
 
 import dev.pandasystems.pandalib.core.event.Event
+import dev.pandasystems.pandalib.core.event.ExplosionAfterBlocksEventContext
 import dev.pandasystems.pandalib.core.event.ExplosionDetonateEventContext
 import dev.pandasystems.pandalib.core.event.ExplosionStartEventContext
+import dev.pandasystems.pandalib.core.event.event
 import net.minecraft.server.level.ServerLevel
 import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.level.ExplosionEvent
@@ -31,4 +33,6 @@ internal object ExplosionEventsImpl {
 			)
 		}
 	)
+
+	val afterBlocks: Event<ExplosionAfterBlocksEventContext> = event()
 }

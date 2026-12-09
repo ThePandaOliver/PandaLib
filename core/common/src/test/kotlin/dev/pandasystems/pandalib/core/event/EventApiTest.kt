@@ -306,6 +306,11 @@ class EventApiTest {
 		assertSame(commonEvents.playerAttackBlock, PlayerInteractionEvents.attackBlock)
 		assertSame(commonEvents.playerUseEntity, PlayerInteractionEvents.useEntity)
 		assertSame(commonEvents.playerAttackEntity, PlayerInteractionEvents.attackEntity)
+		assertSame(commonEvents.playerBreakSpeed, PlayerMiningEvents.breakSpeed)
+		assertSame(commonEvents.playerHarvestCheck, PlayerMiningEvents.harvestCheck)
+		assertSame(commonEvents.playerStartMining, PlayerMiningEvents.startMining)
+		assertSame(commonEvents.playerStopMining, PlayerMiningEvents.stopMining)
+		assertSame(commonEvents.playerAbortMining, PlayerMiningEvents.abortMining)
 		assertSame(commonEvents.blockPlace, BlockEvents.blockPlace)
 		assertSame(commonEvents.entityStartTracking, EntityTrackingEvents.startTracking)
 		assertSame(commonEvents.entityStopTracking, EntityTrackingEvents.stopTracking)
@@ -317,6 +322,7 @@ class EventApiTest {
 		assertSame(commonEvents.livingAfterDeath, ServerLivingEntityEvents.afterDeath)
 		assertSame(commonEvents.explosionStart, ExplosionEvents.start)
 		assertSame(commonEvents.explosionDetonate, ExplosionEvents.detonate)
+		assertSame(commonEvents.explosionAfterBlocks, ExplosionEvents.afterBlocks)
 
 		// Client facades
 		assertSame(clientEvents.clientSetup, ClientModLifecycleEvents.clientSetup)
@@ -391,6 +397,11 @@ class EventApiTest {
 		override val playerAttackBlock: Event<PlayerAttackBlockEventContext> = event()
 		override val playerUseEntity: Event<PlayerUseEntityEventContext> = event()
 		override val playerAttackEntity: Event<PlayerAttackEntityEventContext> = event()
+		override val playerBreakSpeed: Event<PlayerBreakSpeedEventContext> = event()
+		override val playerHarvestCheck: Event<PlayerHarvestCheckEventContext> = event()
+		override val playerStartMining: Event<PlayerStartMiningEventContext> = event()
+		override val playerStopMining: Event<PlayerStopMiningEventContext> = event()
+		override val playerAbortMining: Event<PlayerAbortMiningEventContext> = event()
 		override val blockPlace: Event<BlockPlaceEventContext> = event()
 		override val entityStartTracking: Event<EntityTrackingEventContext> = event()
 		override val entityStopTracking: Event<EntityTrackingEventContext> = event()
@@ -402,6 +413,7 @@ class EventApiTest {
 		override val livingAfterDeath: Event<LivingDeathEventContext> = event()
 		override val explosionStart: Event<ExplosionStartEventContext> = event()
 		override val explosionDetonate: Event<ExplosionDetonateEventContext> = event()
+		override val explosionAfterBlocks: Event<ExplosionAfterBlocksEventContext> = event()
 	}
 
 	private class TestClientEventPlatform : ClientEventPlatform {

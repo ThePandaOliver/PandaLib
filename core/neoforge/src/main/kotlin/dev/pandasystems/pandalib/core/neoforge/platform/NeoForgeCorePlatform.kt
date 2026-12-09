@@ -6,6 +6,7 @@ import dev.pandasystems.pandalib.core.event.BlockPlaceEventContext
 import dev.pandasystems.pandalib.core.event.CreativeTabModifyEventContext
 import dev.pandasystems.pandalib.core.event.EntityTrackingEventContext
 import dev.pandasystems.pandalib.core.event.Event
+import dev.pandasystems.pandalib.core.event.ExplosionAfterBlocksEventContext
 import dev.pandasystems.pandalib.core.event.ExplosionDetonateEventContext
 import dev.pandasystems.pandalib.core.event.ExplosionStartEventContext
 import dev.pandasystems.pandalib.core.event.LivingAfterDamageEventContext
@@ -14,8 +15,13 @@ import dev.pandasystems.pandalib.core.event.LivingAllowDeathEventContext
 import dev.pandasystems.pandalib.core.event.LivingDeathEventContext
 import dev.pandasystems.pandalib.core.event.ModSetupEventContext
 import dev.pandasystems.pandalib.core.event.ModifyDefaultItemComponentsEventContext
+import dev.pandasystems.pandalib.core.event.PlayerAbortMiningEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAttackBlockEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAttackEntityEventContext
+import dev.pandasystems.pandalib.core.event.PlayerBreakSpeedEventContext
+import dev.pandasystems.pandalib.core.event.PlayerHarvestCheckEventContext
+import dev.pandasystems.pandalib.core.event.PlayerStartMiningEventContext
+import dev.pandasystems.pandalib.core.event.PlayerStopMiningEventContext
 import dev.pandasystems.pandalib.core.event.PlayerTickEventContext
 import dev.pandasystems.pandalib.core.event.PlayerUseBlockEventContext
 import dev.pandasystems.pandalib.core.event.PlayerUseEntityEventContext
@@ -49,6 +55,7 @@ import dev.pandasystems.pandalib.core.neoforge.event.ExplosionEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.ItemComponentEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.ModLifecycleEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.PlayerInteractionEventsImpl
+import dev.pandasystems.pandalib.core.neoforge.event.PlayerMiningEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.PlayerTickEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.ReloadListenerEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.ServerChunkEventsImpl
@@ -190,6 +197,17 @@ class NeoForgeCorePlatform : CorePlatform {
 		override val playerAttackEntity: Event<PlayerAttackEntityEventContext>
 			get() = PlayerInteractionEventsImpl.attackEntity
 
+		override val playerBreakSpeed: Event<PlayerBreakSpeedEventContext>
+			get() = PlayerMiningEventsImpl.breakSpeed
+		override val playerHarvestCheck: Event<PlayerHarvestCheckEventContext>
+			get() = PlayerMiningEventsImpl.harvestCheck
+		override val playerStartMining: Event<PlayerStartMiningEventContext>
+			get() = PlayerMiningEventsImpl.startMining
+		override val playerStopMining: Event<PlayerStopMiningEventContext>
+			get() = PlayerMiningEventsImpl.stopMining
+		override val playerAbortMining: Event<PlayerAbortMiningEventContext>
+			get() = PlayerMiningEventsImpl.abortMining
+
 		override val blockPlace: Event<BlockPlaceEventContext>
 			get() = BlockEventsImpl.blockPlace
 
@@ -215,6 +233,8 @@ class NeoForgeCorePlatform : CorePlatform {
 			get() = ExplosionEventsImpl.start
 		override val explosionDetonate: Event<ExplosionDetonateEventContext>
 			get() = ExplosionEventsImpl.detonate
+		override val explosionAfterBlocks: Event<ExplosionAfterBlocksEventContext>
+			get() = ExplosionEventsImpl.afterBlocks
 	}
 
 

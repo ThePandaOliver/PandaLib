@@ -1,0 +1,143 @@
+package dev.pandasystems.pandalib.core.neoforge.event.client
+
+import dev.pandasystems.pandalib.core.event.Event
+import dev.pandasystems.pandalib.core.event.client.ScreenCharTypedEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenCloseEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenInitEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenKeyEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenMouseButtonEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenMouseScrollEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenRenderEventContext
+import dev.pandasystems.pandalib.core.neoforge.event.bindFilteredEvent
+import net.minecraft.client.Minecraft
+import net.neoforged.neoforge.client.event.ScreenEvent
+import net.neoforged.neoforge.common.NeoForge
+
+internal object ScreenEventsImpl {
+	val beforeInit: Event<ScreenInitEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.Init.Pre, ScreenInitEventContext>(
+			convertToCtx = { event ->
+				ScreenInitEventContext(
+					client = Minecraft.getInstance(),
+					screen = event.screen,
+					width = event.screen.width,
+					height = event.screen.height,
+					widgetAdder = { widget -> event.addListener(widget) },
+					widgetRemover = { widget -> event.removeListener(widget) },
+				)
+			},
+		)
+
+	val afterInit: Event<ScreenInitEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.Init.Post, ScreenInitEventContext>(
+			convertToCtx = { event ->
+				ScreenInitEventContext(
+					client = Minecraft.getInstance(),
+					screen = event.screen,
+					width = event.screen.width,
+					height = event.screen.height,
+					widgetAdder = { widget -> event.addListener(widget) },
+					widgetRemover = { widget -> event.removeListener(widget) },
+				)
+			},
+		)
+
+	val beforeRender: Event<ScreenRenderEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.Render.Pre, ScreenRenderEventContext>(
+			convertToCtx = { event ->
+				ScreenRenderEventContext(
+					screen = event.screen,
+					graphics = event.guiGraphics,
+					mouseX = event.mouseX,
+					mouseY = event.mouseY,
+					partialTick = event.partialTick,
+				)
+			},
+		)
+
+	val afterRender: Event<ScreenRenderEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.Render.Post, ScreenRenderEventContext>(
+			convertToCtx = { event ->
+				ScreenRenderEventContext(
+					screen = event.screen,
+					graphics = event.guiGraphics,
+					mouseX = event.mouseX,
+					mouseY = event.mouseY,
+					partialTick = event.partialTick,
+				)
+			},
+		)
+
+	val close: Event<ScreenCloseEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.Closing, ScreenCloseEventContext>(
+			convertToCtx = { event -> ScreenCloseEventContext(event.screen) },
+		)
+
+	val keyPressed: Event<ScreenKeyEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.KeyPressed.Pre, ScreenKeyEventContext>(
+			convertToCtx = { event -> ScreenKeyEventContext(event.screen, event.keyEvent) },
+			afterListener = { event, ctx ->
+				if (ctx.isCanceled) {
+					event.isCanceled = true
+				}
+			},
+		)
+
+	val keyReleased: Event<ScreenKeyEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.KeyReleased.Pre, ScreenKeyEventContext>(
+			convertToCtx = { event -> ScreenKeyEventContext(event.screen, event.keyEvent) },
+			afterListener = { event, ctx ->
+				if (ctx.isCanceled) {
+					event.isCanceled = true
+				}
+			},
+		)
+
+	val charTyped: Event<ScreenCharTypedEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.CharacterTyped.Pre, ScreenCharTypedEventContext>(
+			convertToCtx = { event -> ScreenCharTypedEventContext(event.screen, event.characterEvent) },
+			afterListener = { event, ctx ->
+				if (ctx.isCanceled) {
+					event.isCanceled = true
+				}
+			},
+		)
+
+	val mouseClicked: Event<ScreenMouseButtonEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.MouseButtonPressed.Pre, ScreenMouseButtonEventContext>(
+			convertToCtx = { event -> ScreenMouseButtonEventContext(event.screen, event.mouseButtonEvent) },
+			afterListener = { event, ctx ->
+				if (ctx.isCanceled) {
+					event.isCanceled = true
+				}
+			},
+		)
+
+	val mouseReleased: Event<ScreenMouseButtonEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.MouseButtonReleased.Pre, ScreenMouseButtonEventContext>(
+			convertToCtx = { event -> ScreenMouseButtonEventContext(event.screen, event.mouseButtonEvent) },
+			afterListener = { event, ctx ->
+				if (ctx.isCanceled) {
+					event.isCanceled = true
+				}
+			},
+		)
+
+	val mouseScrolled: Event<ScreenMouseScrollEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.MouseScrolled.Pre, ScreenMouseScrollEventContext>(
+			convertToCtx = { event ->
+				ScreenMouseScrollEventContext(
+					screen = event.screen,
+					mouseX = event.mouseX,
+					mouseY = event.mouseY,
+					scrollDeltaX = event.scrollDeltaX,
+					scrollDeltaY = event.scrollDeltaY,
+				)
+			},
+			afterListener = { event, ctx ->
+				if (ctx.isCanceled) {
+					event.isCanceled = true
+				}
+			},
+		)
+}

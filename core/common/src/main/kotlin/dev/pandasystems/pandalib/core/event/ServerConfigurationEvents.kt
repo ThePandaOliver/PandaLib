@@ -4,11 +4,12 @@ import dev.pandasystems.pandalib.core.platform.CorePlatforms
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener
 
 data class ServerConfigurationConnectionEventContext(
-    val listener: ServerConfigurationPacketListener,
+	val listener: ServerConfigurationPacketListener,
 )
 
 object ServerConfigurationEvents {
-    @JvmStatic
-    val configurationStart: Event<ServerConfigurationConnectionEventContext>
-        get() = CorePlatforms.common.configurationStart
+	@JvmStatic
+	val configurationStart: Event<ServerConfigurationConnectionEventContext>
+		get() = CorePlatforms.common.events.configurationStart
 }
+

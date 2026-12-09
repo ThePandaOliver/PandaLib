@@ -1,6 +1,7 @@
 package dev.pandasystems.pandalib.core.fabric.event
 
 import dev.pandasystems.pandalib.core.event.Event
+import dev.pandasystems.pandalib.core.event.ServerDatapackSyncEventContext
 import dev.pandasystems.pandalib.core.event.ServerLifecycleEventContext
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents as FabricServerLifecycleEvents
 
@@ -48,4 +49,17 @@ internal object ServerLifecycleEventsImpl {
 			eventInvoker.onServerStopped(ctx.server)
 		}
 	)
+
+	val syncDataPackContents: Event<ServerDatapackSyncEventContext> =
+		FabricServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.bindEvent(
+			createListener = { subInvoker ->
+				FabricServerLifecycleEvents.SyncDataPackContents { player, joined ->
+					subInvoker(ServerDatapackSyncEventContext(player, joined))
+				}
+			},
+			onInvoke = { ctx, eventInvoker ->
+				eventInvoker.onSyncDataPackContents(ctx.player, ctx.joined)
+			}
+		)
 }
+

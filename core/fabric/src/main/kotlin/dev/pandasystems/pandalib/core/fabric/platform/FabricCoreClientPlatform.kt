@@ -7,7 +7,38 @@ import dev.pandasystems.pandalib.core.command.ClientCommandRegistrationContext
 import dev.pandasystems.pandalib.core.command.ClientCommandSource
 import dev.pandasystems.pandalib.core.command.adaptClientCommandTree
 import dev.pandasystems.pandalib.core.event.Event
+import dev.pandasystems.pandalib.core.event.ModSetupEventContext
+import dev.pandasystems.pandalib.core.event.client.ClientLevelEventContext
+import dev.pandasystems.pandalib.core.event.client.ClientLevelTickEventContext
+import dev.pandasystems.pandalib.core.event.client.ClientLifecycleEventContext
+import dev.pandasystems.pandalib.core.event.client.ClientPlayerJoinEventContext
+import dev.pandasystems.pandalib.core.event.client.ClientPlayerLeaveEventContext
+import dev.pandasystems.pandalib.core.event.client.ClientTickEventContext
+import dev.pandasystems.pandalib.core.event.client.ItemTooltipEventContext
+import dev.pandasystems.pandalib.core.event.client.RegisterClientReloadListenersEventContext
+import dev.pandasystems.pandalib.core.event.client.RegisterHudLayersEventContext
+import dev.pandasystems.pandalib.core.event.client.RegisterKeyMappingsEventContext
+import dev.pandasystems.pandalib.core.event.client.RegisterMenuScreensEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenCharTypedEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenCloseEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenInitEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenKeyEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenMouseButtonEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenMouseScrollEventContext
+import dev.pandasystems.pandalib.core.event.client.ScreenRenderEventContext
 import dev.pandasystems.pandalib.core.event.event
+import dev.pandasystems.pandalib.core.fabric.event.client.ClientLevelEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.ClientLifecycleEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.ClientModLifecycleEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.ClientPlayerEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.ClientReloadListenerEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.ClientTickEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.HudLayerEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.ItemTooltipEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.KeyMappingEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.MenuScreenEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.client.ScreenEventsImpl
+import dev.pandasystems.pandalib.core.platform.ClientEventPlatform
 import dev.pandasystems.pandalib.core.platform.CoreClientPlatform
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
@@ -48,6 +79,68 @@ class FabricCoreClientPlatform : CoreClientPlatform {
 				)
 			}
 		}
+
+	override val events: ClientEventPlatform = object : ClientEventPlatform {
+		override val clientSetup: Event<ModSetupEventContext>
+			get() = ClientModLifecycleEventsImpl.clientSetup
+
+		override val registerClientReloadListeners: Event<RegisterClientReloadListenersEventContext>
+			get() = ClientReloadListenerEventsImpl.registerClientListeners
+		override val registerHudLayers: Event<RegisterHudLayersEventContext>
+			get() = HudLayerEventsImpl.registerLayers
+		override val registerKeyMappings: Event<RegisterKeyMappingsEventContext>
+			get() = KeyMappingEventsImpl.registerKeyMappings
+		override val registerMenuScreens: Event<RegisterMenuScreensEventContext>
+			get() = MenuScreenEventsImpl.registerMenuScreens
+
+		override val itemTooltip: Event<ItemTooltipEventContext>
+			get() = ItemTooltipEventsImpl.tooltip
+
+		override val screenBeforeInit: Event<ScreenInitEventContext>
+			get() = ScreenEventsImpl.beforeInit
+		override val screenAfterInit: Event<ScreenInitEventContext>
+			get() = ScreenEventsImpl.afterInit
+		override val screenBeforeRender: Event<ScreenRenderEventContext>
+			get() = ScreenEventsImpl.beforeRender
+		override val screenAfterRender: Event<ScreenRenderEventContext>
+			get() = ScreenEventsImpl.afterRender
+		override val screenClose: Event<ScreenCloseEventContext>
+			get() = ScreenEventsImpl.close
+		override val screenKeyPressed: Event<ScreenKeyEventContext>
+			get() = ScreenEventsImpl.keyPressed
+		override val screenKeyReleased: Event<ScreenKeyEventContext>
+			get() = ScreenEventsImpl.keyReleased
+		override val screenCharTyped: Event<ScreenCharTypedEventContext>
+			get() = ScreenEventsImpl.charTyped
+		override val screenMouseClicked: Event<ScreenMouseButtonEventContext>
+			get() = ScreenEventsImpl.mouseClicked
+		override val screenMouseReleased: Event<ScreenMouseButtonEventContext>
+			get() = ScreenEventsImpl.mouseReleased
+		override val screenMouseScrolled: Event<ScreenMouseScrollEventContext>
+			get() = ScreenEventsImpl.mouseScrolled
+
+		override val clientStarted: Event<ClientLifecycleEventContext>
+			get() = ClientLifecycleEventsImpl.started
+		override val clientStopping: Event<ClientLifecycleEventContext>
+			get() = ClientLifecycleEventsImpl.stopping
+
+		override val clientTickPre: Event<ClientTickEventContext>
+			get() = ClientTickEventsImpl.preClientTick
+		override val clientTickPost: Event<ClientTickEventContext>
+			get() = ClientTickEventsImpl.postClientTick
+		override val clientLevelTickPre: Event<ClientLevelTickEventContext>
+			get() = ClientTickEventsImpl.preClientLevelTick
+		override val clientLevelTickPost: Event<ClientLevelTickEventContext>
+			get() = ClientTickEventsImpl.postClientLevelTick
+
+		override val clientLevelLoad: Event<ClientLevelEventContext>
+			get() = ClientLevelEventsImpl.levelLoad
+
+		override val clientPlayerJoin: Event<ClientPlayerJoinEventContext>
+			get() = ClientPlayerEventsImpl.playerJoin
+		override val clientPlayerLeave: Event<ClientPlayerLeaveEventContext>
+			get() = ClientPlayerEventsImpl.playerLeave
+	}
 
 	override fun <T : Entity> registerEntityRenderer(
 		type: Supplier<out EntityType<out T>>,

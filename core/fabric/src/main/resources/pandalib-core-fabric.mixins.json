@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.pandasystems.pandalib.core.fabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "minVersion": "0.8",
+  "client": [
+  ],
+  "mixins": [
+    "BlockPlaceMixin",
+    "ExplosionDetonateMixin",
+    "ExplosionStartMixin",
+    "PlayerTickEventMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

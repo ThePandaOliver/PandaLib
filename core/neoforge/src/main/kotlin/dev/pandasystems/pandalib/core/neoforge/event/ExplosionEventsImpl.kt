@@ -1,0 +1,34 @@
+package dev.pandasystems.pandalib.core.neoforge.event
+
+import dev.pandasystems.pandalib.core.event.Event
+import dev.pandasystems.pandalib.core.event.ExplosionDetonateEventContext
+import dev.pandasystems.pandalib.core.event.ExplosionStartEventContext
+import net.minecraft.server.level.ServerLevel
+import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.level.ExplosionEvent
+
+internal object ExplosionEventsImpl {
+	val start: Event<ExplosionStartEventContext> = NeoForge.EVENT_BUS.bindFilteredEvent<ExplosionEvent.Start, ExplosionStartEventContext>(
+		convertToCtx = { event ->
+			val serverLevel = event.level as? ServerLevel ?: return@bindFilteredEvent null
+			ExplosionStartEventContext(serverLevel, event.explosion)
+		},
+		afterListener = { event, ctx ->
+			if (ctx.isCanceled) {
+				event.isCanceled = true
+			}
+		}
+	)
+
+	val detonate: Event<ExplosionDetonateEventContext> = NeoForge.EVENT_BUS.bindFilteredEvent<ExplosionEvent.Detonate, ExplosionDetonateEventContext>(
+		convertToCtx = { event ->
+			val serverLevel = event.level as? ServerLevel ?: return@bindFilteredEvent null
+			ExplosionDetonateEventContext(
+				level = serverLevel,
+				explosion = event.explosion,
+				affectedBlocks = event.affectedBlocks,
+				affectedEntities = event.affectedEntities,
+			)
+		}
+	)
+}

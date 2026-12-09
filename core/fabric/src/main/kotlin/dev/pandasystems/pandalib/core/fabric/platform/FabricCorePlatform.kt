@@ -2,21 +2,63 @@ package dev.pandasystems.pandalib.core.fabric.platform
 
 import com.google.auto.service.AutoService
 import dev.pandasystems.pandalib.core.command.CommandRegistrationContext
+import dev.pandasystems.pandalib.core.event.BlockPlaceEventContext
+import dev.pandasystems.pandalib.core.event.CreativeTabModifyEventContext
+import dev.pandasystems.pandalib.core.event.EntityTrackingEventContext
 import dev.pandasystems.pandalib.core.event.Event
+import dev.pandasystems.pandalib.core.event.ExplosionDetonateEventContext
+import dev.pandasystems.pandalib.core.event.ExplosionStartEventContext
+import dev.pandasystems.pandalib.core.event.LivingAfterDamageEventContext
+import dev.pandasystems.pandalib.core.event.LivingAllowDamageEventContext
+import dev.pandasystems.pandalib.core.event.LivingAllowDeathEventContext
+import dev.pandasystems.pandalib.core.event.LivingDeathEventContext
+import dev.pandasystems.pandalib.core.event.ModSetupEventContext
+import dev.pandasystems.pandalib.core.event.ModifyDefaultItemComponentsEventContext
+import dev.pandasystems.pandalib.core.event.PlayerAttackBlockEventContext
+import dev.pandasystems.pandalib.core.event.PlayerAttackEntityEventContext
+import dev.pandasystems.pandalib.core.event.PlayerTickEventContext
+import dev.pandasystems.pandalib.core.event.PlayerUseBlockEventContext
+import dev.pandasystems.pandalib.core.event.PlayerUseEntityEventContext
+import dev.pandasystems.pandalib.core.event.PlayerUseItemEventContext
+import dev.pandasystems.pandalib.core.event.RegisterEntityAttributesEventContext
+import dev.pandasystems.pandalib.core.event.RegisterServerReloadListenersEventContext
+import dev.pandasystems.pandalib.core.event.ServerChunkLoadEventContext
+import dev.pandasystems.pandalib.core.event.ServerChunkUnloadEventContext
 import dev.pandasystems.pandalib.core.event.ServerConfigurationConnectionEventContext
+import dev.pandasystems.pandalib.core.event.ServerDatapackSyncEventContext
+import dev.pandasystems.pandalib.core.event.ServerEntityEventContext
 import dev.pandasystems.pandalib.core.event.ServerLevelEventContext
+import dev.pandasystems.pandalib.core.event.ServerLevelTickEventContext
 import dev.pandasystems.pandalib.core.event.ServerLifecycleEventContext
 import dev.pandasystems.pandalib.core.event.ServerPlayerBlockBreakEventContext
+import dev.pandasystems.pandalib.core.event.ServerPlayerChangeDimensionEventContext
+import dev.pandasystems.pandalib.core.event.ServerPlayerCloneEventContext
 import dev.pandasystems.pandalib.core.event.ServerPlayerConnectionEventContext
 import dev.pandasystems.pandalib.core.event.ServerPlayerRespawnEventContext
 import dev.pandasystems.pandalib.core.event.ServerTickEventContext
+import dev.pandasystems.pandalib.core.event.TagsLoadedEventContext
 import dev.pandasystems.pandalib.core.event.event
+import dev.pandasystems.pandalib.core.fabric.event.BlockEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.CommonLifecycleEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.CreativeTabEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.EntityAttributeEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.EntityTrackingEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.ExplosionEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.ItemComponentEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.ModLifecycleEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.PlayerInteractionEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.PlayerTickEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.ReloadListenerEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.ServerChunkEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerConfigurationEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.ServerEntityEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerLevelEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerLifecycleEventsImpl
+import dev.pandasystems.pandalib.core.fabric.event.ServerLivingEntityEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerPlayerEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerTickEventsImpl
 import dev.pandasystems.pandalib.core.handles.Identifier
+import dev.pandasystems.pandalib.core.platform.CommonEventPlatform
 import dev.pandasystems.pandalib.core.platform.CorePlatform
 import dev.pandasystems.pandalib.core.platform.RuntimeEnvironment
 import dev.pandasystems.pandalib.core.platform.RuntimeType
@@ -56,50 +98,114 @@ class FabricCorePlatform : CorePlatform {
 		}
 	}
 
-	override val serverTickPre: Event<ServerTickEventContext>
-		get() = ServerTickEventsImpl.preServerTick
+	override val events: CommonEventPlatform = object : CommonEventPlatform {
+		override val commonSetup: Event<ModSetupEventContext>
+			get() = ModLifecycleEventsImpl.commonSetup
+		override val tagsLoaded: Event<TagsLoadedEventContext>
+			get() = CommonLifecycleEventsImpl.tagsLoaded
 
-	override val serverTickPost: Event<ServerTickEventContext>
-		get() = ServerTickEventsImpl.postServerTick
+		override val modifyCreativeTab: Event<CreativeTabModifyEventContext>
+			get() = CreativeTabEventsImpl.modifyContents
+		override val modifyDefaultItemComponents: Event<ModifyDefaultItemComponentsEventContext>
+			get() = ItemComponentEventsImpl.modifyDefaultComponents
+		override val registerEntityAttributes: Event<RegisterEntityAttributesEventContext>
+			get() = EntityAttributeEventsImpl.registerAttributes
+		override val registerServerReloadListeners: Event<RegisterServerReloadListenersEventContext>
+			get() = ReloadListenerEventsImpl.registerServerListeners
 
-	override val serverStarting: Event<ServerLifecycleEventContext>
-		get() = ServerLifecycleEventsImpl.starting
+		override val serverTickPre: Event<ServerTickEventContext>
+			get() = ServerTickEventsImpl.preServerTick
+		override val serverTickPost: Event<ServerTickEventContext>
+			get() = ServerTickEventsImpl.postServerTick
+		override val serverLevelTickPre: Event<ServerLevelTickEventContext>
+			get() = ServerTickEventsImpl.preServerLevelTick
+		override val serverLevelTickPost: Event<ServerLevelTickEventContext>
+			get() = ServerTickEventsImpl.postServerLevelTick
 
-	override val serverStarted: Event<ServerLifecycleEventContext>
-		get() = ServerLifecycleEventsImpl.started
+		override val playerTickPre: Event<PlayerTickEventContext>
+			get() = PlayerTickEventsImpl.prePlayerTick
+		override val playerTickPost: Event<PlayerTickEventContext>
+			get() = PlayerTickEventsImpl.postPlayerTick
 
-	override val serverStopping: Event<ServerLifecycleEventContext>
-		get() = ServerLifecycleEventsImpl.stopping
+		override val serverStarting: Event<ServerLifecycleEventContext>
+			get() = ServerLifecycleEventsImpl.starting
+		override val serverStarted: Event<ServerLifecycleEventContext>
+			get() = ServerLifecycleEventsImpl.started
+		override val serverStopping: Event<ServerLifecycleEventContext>
+			get() = ServerLifecycleEventsImpl.stopping
+		override val serverStopped: Event<ServerLifecycleEventContext>
+			get() = ServerLifecycleEventsImpl.stopped
+		override val syncDataPackContents: Event<ServerDatapackSyncEventContext>
+			get() = ServerLifecycleEventsImpl.syncDataPackContents
 
-	override val serverStopped: Event<ServerLifecycleEventContext>
-		get() = ServerLifecycleEventsImpl.stopped
+		override val levelLoad: Event<ServerLevelEventContext>
+			get() = ServerLevelEventsImpl.levelLoad
+		override val levelUnload: Event<ServerLevelEventContext>
+			get() = ServerLevelEventsImpl.levelUnload
 
-	override val levelLoad: Event<ServerLevelEventContext>
-		get() = ServerLevelEventsImpl.levelLoad
+		override val chunkLoad: Event<ServerChunkLoadEventContext>
+			get() = ServerChunkEventsImpl.chunkLoad
+		override val chunkUnload: Event<ServerChunkUnloadEventContext>
+			get() = ServerChunkEventsImpl.chunkUnload
 
-	override val levelUnload: Event<ServerLevelEventContext>
-		get() = ServerLevelEventsImpl.levelUnload
+		override val configurationStart: Event<ServerConfigurationConnectionEventContext>
+			get() = ServerConfigurationEventsImpl.configurationStart
 
-	override val configurationStart: Event<ServerConfigurationConnectionEventContext>
-		get() = ServerConfigurationEventsImpl.configurationStart
+		override val playerServerJoin: Event<ServerPlayerConnectionEventContext>
+			get() = ServerPlayerEventsImpl.playerServerJoin
+		override val playerServerLeave: Event<ServerPlayerConnectionEventContext>
+			get() = ServerPlayerEventsImpl.playerServerLeave
+		override val playerServerClone: Event<ServerPlayerCloneEventContext>
+			get() = ServerPlayerEventsImpl.playerServerClone
+		override val playerServerAfterRespawn: Event<ServerPlayerRespawnEventContext>
+			get() = ServerPlayerEventsImpl.playerServerAfterRespawn
+		override val playerServerChangeDimension: Event<ServerPlayerChangeDimensionEventContext>
+			get() = ServerPlayerEventsImpl.playerServerChangeDimension
+		override val playerBlockBreakBefore: Event<ServerPlayerBlockBreakEventContext>
+			get() = ServerPlayerEventsImpl.playerBlockBreakBefore
+		override val playerBlockBreakAfter: Event<ServerPlayerBlockBreakEventContext>
+			get() = ServerPlayerEventsImpl.playerBlockBreakAfter
+		override val playerBlockBreakCanceled: Event<ServerPlayerBlockBreakEventContext>
+			get() = ServerPlayerEventsImpl.playerBlockBreakCanceled
 
-	override val playerServerJoin: Event<ServerPlayerConnectionEventContext>
-		get() = ServerPlayerEventsImpl.playerServerJoin
+		override val playerUseBlock: Event<PlayerUseBlockEventContext>
+			get() = PlayerInteractionEventsImpl.useBlock
+		override val playerUseItem: Event<PlayerUseItemEventContext>
+			get() = PlayerInteractionEventsImpl.useItem
+		override val playerAttackBlock: Event<PlayerAttackBlockEventContext>
+			get() = PlayerInteractionEventsImpl.attackBlock
+		override val playerUseEntity: Event<PlayerUseEntityEventContext>
+			get() = PlayerInteractionEventsImpl.useEntity
+		override val playerAttackEntity: Event<PlayerAttackEntityEventContext>
+			get() = PlayerInteractionEventsImpl.attackEntity
 
-	override val playerServerLeave: Event<ServerPlayerConnectionEventContext>
-		get() = ServerPlayerEventsImpl.playerServerLeave
+		override val blockPlace: Event<BlockPlaceEventContext>
+			get() = BlockEventsImpl.blockPlace
 
-	override val playerServerAfterRespawn: Event<ServerPlayerRespawnEventContext>
-		get() = ServerPlayerEventsImpl.playerServerAfterRespawn
+		override val entityStartTracking: Event<EntityTrackingEventContext>
+			get() = EntityTrackingEventsImpl.startTracking
+		override val entityStopTracking: Event<EntityTrackingEventContext>
+			get() = EntityTrackingEventsImpl.stopTracking
+		override val entityLoad: Event<ServerEntityEventContext>
+			get() = ServerEntityEventsImpl.entityLoad
+		override val entityUnload: Event<ServerEntityEventContext>
+			get() = ServerEntityEventsImpl.entityUnload
 
-	override val playerBlockBreakBefore: Event<ServerPlayerBlockBreakEventContext>
-		get() = ServerPlayerEventsImpl.playerBlockBreakBefore
+		override val livingAllowDamage: Event<LivingAllowDamageEventContext>
+			get() = ServerLivingEntityEventsImpl.allowDamage
+		override val livingAfterDamage: Event<LivingAfterDamageEventContext>
+			get() = ServerLivingEntityEventsImpl.afterDamage
+		override val livingAllowDeath: Event<LivingAllowDeathEventContext>
+			get() = ServerLivingEntityEventsImpl.allowDeath
+		override val livingAfterDeath: Event<LivingDeathEventContext>
+			get() = ServerLivingEntityEventsImpl.afterDeath
 
-	override val playerBlockBreakAfter: Event<ServerPlayerBlockBreakEventContext>
-		get() = ServerPlayerEventsImpl.playerBlockBreakAfter
+		override val explosionStart: Event<ExplosionStartEventContext>
+			get() = ExplosionEventsImpl.start
+		override val explosionDetonate: Event<ExplosionDetonateEventContext>
+			get() = ExplosionEventsImpl.detonate
+	}
 
-	override val playerBlockBreakCanceled: Event<ServerPlayerBlockBreakEventContext>
-		get() = ServerPlayerEventsImpl.playerBlockBreakCanceled
 
 	override fun <T : Any> createRegistry(registryKey: ResourceKey<out Registry<T>>): DeferredRegistry<T> {
 		return object : DeferredRegistry<T> {

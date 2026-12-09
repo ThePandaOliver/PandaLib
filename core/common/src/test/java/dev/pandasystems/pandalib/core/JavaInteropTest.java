@@ -5,18 +5,96 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.pandasystems.pandalib.core.command.ClientCommandRegistrationContext;
 import dev.pandasystems.pandalib.core.command.CommandRegistrationContext;
 import dev.pandasystems.pandalib.core.command.CommandRegistry;
+import dev.pandasystems.pandalib.core.event.BlockEvents;
+import dev.pandasystems.pandalib.core.event.BlockPlaceEventContext;
+import dev.pandasystems.pandalib.core.event.Cancellable;
+import dev.pandasystems.pandalib.core.event.CommonLifecycleEvents;
+import dev.pandasystems.pandalib.core.event.CreativeTabEvents;
+import dev.pandasystems.pandalib.core.event.CreativeTabModifyEventContext;
+import dev.pandasystems.pandalib.core.event.EntityAttributeEvents;
+import dev.pandasystems.pandalib.core.event.EntityTrackingEventContext;
+import dev.pandasystems.pandalib.core.event.EntityTrackingEvents;
 import dev.pandasystems.pandalib.core.event.Event;
 import dev.pandasystems.pandalib.core.event.EventKt;
+import dev.pandasystems.pandalib.core.event.EventPriority;
+import dev.pandasystems.pandalib.core.event.ExplosionDetonateEventContext;
+import dev.pandasystems.pandalib.core.event.ExplosionEvents;
+import dev.pandasystems.pandalib.core.event.ExplosionStartEventContext;
+import dev.pandasystems.pandalib.core.event.InteractionEventContext;
+import dev.pandasystems.pandalib.core.event.ItemComponentEvents;
+import dev.pandasystems.pandalib.core.event.LivingAfterDamageEventContext;
+import dev.pandasystems.pandalib.core.event.LivingAllowDamageEventContext;
+import dev.pandasystems.pandalib.core.event.LivingAllowDeathEventContext;
+import dev.pandasystems.pandalib.core.event.LivingDeathEventContext;
+import dev.pandasystems.pandalib.core.event.ModLifecycleEvents;
+import dev.pandasystems.pandalib.core.event.ModSetupEventContext;
+import dev.pandasystems.pandalib.core.event.ModifyDefaultItemComponentsEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerAttackBlockEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerAttackEntityEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerInteractionEvents;
+import dev.pandasystems.pandalib.core.event.PlayerTickEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerTickEvents;
+import dev.pandasystems.pandalib.core.event.PlayerUseBlockEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerUseEntityEventContext;
+import dev.pandasystems.pandalib.core.event.PlayerUseItemEventContext;
+import dev.pandasystems.pandalib.core.event.RegisterEntityAttributesEventContext;
+import dev.pandasystems.pandalib.core.event.RegisterServerReloadListenersEventContext;
+import dev.pandasystems.pandalib.core.event.ReloadListenerEvents;
+import dev.pandasystems.pandalib.core.event.ServerChunkEvents;
+import dev.pandasystems.pandalib.core.event.ServerChunkLoadEventContext;
+import dev.pandasystems.pandalib.core.event.ServerChunkUnloadEventContext;
 import dev.pandasystems.pandalib.core.event.ServerConfigurationConnectionEventContext;
 import dev.pandasystems.pandalib.core.event.ServerConfigurationEvents;
+import dev.pandasystems.pandalib.core.event.ServerDatapackSyncEventContext;
+import dev.pandasystems.pandalib.core.event.ServerEntityEventContext;
+import dev.pandasystems.pandalib.core.event.ServerEntityEvents;
 import dev.pandasystems.pandalib.core.event.ServerLevelEventContext;
+import dev.pandasystems.pandalib.core.event.ServerLevelTickEventContext;
 import dev.pandasystems.pandalib.core.event.ServerLifecycleEventContext;
+import dev.pandasystems.pandalib.core.event.ServerLifecycleEvents;
+import dev.pandasystems.pandalib.core.event.ServerLivingEntityEvents;
 import dev.pandasystems.pandalib.core.event.ServerPlayerBlockBreakEventContext;
+import dev.pandasystems.pandalib.core.event.ServerPlayerChangeDimensionEventContext;
+import dev.pandasystems.pandalib.core.event.ServerPlayerCloneEventContext;
 import dev.pandasystems.pandalib.core.event.ServerPlayerConnectionEventContext;
+import dev.pandasystems.pandalib.core.event.ServerPlayerEvents;
 import dev.pandasystems.pandalib.core.event.ServerPlayerRespawnEventContext;
 import dev.pandasystems.pandalib.core.event.ServerTickEventContext;
 import dev.pandasystems.pandalib.core.event.ServerTickEvents;
 import dev.pandasystems.pandalib.core.event.Subscription;
+import dev.pandasystems.pandalib.core.event.TagsLoadedEventContext;
+import dev.pandasystems.pandalib.core.event.client.ClientLevelEventContext;
+import dev.pandasystems.pandalib.core.event.client.ClientLevelEvents;
+import dev.pandasystems.pandalib.core.event.client.ClientLevelTickEventContext;
+import dev.pandasystems.pandalib.core.event.client.ClientLifecycleEventContext;
+import dev.pandasystems.pandalib.core.event.client.ClientLifecycleEvents;
+import dev.pandasystems.pandalib.core.event.client.ClientModLifecycleEvents;
+import dev.pandasystems.pandalib.core.event.client.ClientPlayerEvents;
+import dev.pandasystems.pandalib.core.event.client.ClientPlayerJoinEventContext;
+import dev.pandasystems.pandalib.core.event.client.ClientPlayerLeaveEventContext;
+import dev.pandasystems.pandalib.core.event.client.ClientReloadListenerEvents;
+import dev.pandasystems.pandalib.core.event.client.ClientTickEventContext;
+import dev.pandasystems.pandalib.core.event.client.ClientTickEvents;
+import dev.pandasystems.pandalib.core.event.client.HudLayerEvents;
+import dev.pandasystems.pandalib.core.event.client.ItemTooltipEventContext;
+import dev.pandasystems.pandalib.core.event.client.ItemTooltipEvents;
+import dev.pandasystems.pandalib.core.event.client.KeyMappingEvents;
+import dev.pandasystems.pandalib.core.event.client.MenuScreenEvents;
+import dev.pandasystems.pandalib.core.event.client.RegisterClientReloadListenersEventContext;
+import dev.pandasystems.pandalib.core.event.client.RegisterHudLayersEventContext;
+import dev.pandasystems.pandalib.core.event.client.RegisterKeyMappingsEventContext;
+import dev.pandasystems.pandalib.core.event.client.RegisterMenuScreensEventContext;
+import dev.pandasystems.pandalib.core.event.client.ScreenCharTypedEventContext;
+import dev.pandasystems.pandalib.core.event.client.ScreenCloseEventContext;
+import dev.pandasystems.pandalib.core.event.client.ScreenEvents;
+import dev.pandasystems.pandalib.core.event.client.ScreenInitEventContext;
+import dev.pandasystems.pandalib.core.event.client.ScreenKeyEventContext;
+import dev.pandasystems.pandalib.core.event.client.ScreenMouseButtonEventContext;
+import dev.pandasystems.pandalib.core.event.client.ScreenMouseScrollEventContext;
+import dev.pandasystems.pandalib.core.event.client.ScreenRenderEventContext;
+import dev.pandasystems.pandalib.core.event.client.VanillaHudLayer;
+import dev.pandasystems.pandalib.core.platform.ClientEventPlatform;
+import dev.pandasystems.pandalib.core.platform.CommonEventPlatform;
 import dev.pandasystems.pandalib.core.platform.CoreClientPlatform;
 import dev.pandasystems.pandalib.core.platform.CorePlatform;
 import dev.pandasystems.pandalib.core.platform.MinecraftPaths;
@@ -35,11 +113,15 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.junit.After;
@@ -95,9 +177,132 @@ public class JavaInteropTest {
         assertEquals(Path.of("config"), MinecraftPaths.getConfigPath());
         assertEquals(Path.of("mods"), MinecraftPaths.getModsPath());
 
-        // Events: void SAM lambda without Unit.INSTANCE
+        // Events: void SAM lambda without Unit.INSTANCE, default & explicit priority
         Subscription tickSub = ServerTickEvents.getPreServerTick().subscribe(ctx -> { });
         tickSub.unsubscribe();
+
+        List<String> priorityOrder = new ArrayList<>();
+        Subscription lowSub = CommonLifecycleEvents.getTagsLoaded().subscribe(EventPriority.LOW, ctx -> priorityOrder.add("low"));
+        Subscription normalSub = CommonLifecycleEvents.getTagsLoaded().subscribe(ctx -> priorityOrder.add("normal"));
+        Subscription highestSub = CommonLifecycleEvents.getTagsLoaded().subscribe(EventPriority.HIGHEST, ctx -> priorityOrder.add("highest"));
+        CommonLifecycleEvents.getTagsLoaded().invoke(new TagsLoadedEventContext(RegistryAccess.EMPTY, false));
+        assertEquals(List.of("highest", "normal", "low"), priorityOrder);
+        lowSub.unsubscribe();
+        normalSub.unsubscribe();
+        highestSub.unsubscribe();
+
+        // ModSetupEventContext + enqueueWork from Java
+        AtomicBoolean setupWorkRan = new AtomicBoolean();
+        Subscription commonSetupSub = ModLifecycleEvents.getCommonSetup()
+            .subscribe(ctx -> ctx.enqueueWork(() -> setupWorkRan.set(true)));
+        ModLifecycleEvents.getCommonSetup().invoke(new ModSetupEventContext());
+        assertTrue(setupWorkRan.get());
+        commonSetupSub.unsubscribe();
+
+        // Cancellable interface from Java
+        Cancellable customCancellable = new Cancellable() {
+            private boolean canceled = false;
+
+            @Override
+            public boolean isCanceled() {
+                return canceled;
+            }
+
+            @Override
+            public void setCanceled(boolean canceled) {
+                this.canceled = canceled;
+            }
+        };
+        assertFalse(customCancellable.isCanceled());
+        customCancellable.cancel();
+        assertTrue(customCancellable.isCanceled());
+
+        // InteractionEventContext from Java
+        InteractionEventContext customInteraction = new InteractionEventContext() {
+            private InteractionResult result = InteractionResult.PASS;
+
+            @Override
+            public InteractionResult getResult() {
+                return result;
+            }
+
+            @Override
+            public void setResult(InteractionResult result) {
+                this.result = result;
+            }
+        };
+        assertFalse(customInteraction.isCanceled());
+        customInteraction.cancel(InteractionResult.SUCCESS);
+        assertTrue(customInteraction.isCanceled());
+        assertEquals(InteractionResult.SUCCESS, customInteraction.getResult());
+
+        // Verify Wave 1, Wave 2, & Wave 3 common & client event facades are accessible as static getters from Java
+        ServerLifecycleEvents.getSyncDataPackContents().subscribe(ctx -> { }).unsubscribe();
+        ServerTickEvents.getPreServerLevelTick().subscribe(ctx -> { }).unsubscribe();
+        ServerTickEvents.getPostServerLevelTick().subscribe(ctx -> { }).unsubscribe();
+        PlayerTickEvents.getPrePlayerTick().subscribe(ctx -> { }).unsubscribe();
+        PlayerTickEvents.getPostPlayerTick().subscribe(ctx -> { }).unsubscribe();
+        ServerPlayerEvents.getPlayerClone().subscribe(ctx -> { }).unsubscribe();
+        ServerPlayerEvents.getPlayerChangeDimension().subscribe(ctx -> { }).unsubscribe();
+        EntityTrackingEvents.getStartTracking().subscribe(ctx -> { }).unsubscribe();
+        EntityTrackingEvents.getStopTracking().subscribe(ctx -> { }).unsubscribe();
+
+        PlayerInteractionEvents.getUseBlock().subscribe(ctx -> { }).unsubscribe();
+        PlayerInteractionEvents.getUseItem().subscribe(ctx -> { }).unsubscribe();
+        PlayerInteractionEvents.getAttackBlock().subscribe(ctx -> { }).unsubscribe();
+        PlayerInteractionEvents.getUseEntity().subscribe(ctx -> { }).unsubscribe();
+        PlayerInteractionEvents.getAttackEntity().subscribe(ctx -> { }).unsubscribe();
+        BlockEvents.getBlockPlace().subscribe(ctx -> { }).unsubscribe();
+        ServerEntityEvents.getEntityLoad().subscribe(ctx -> { }).unsubscribe();
+        ServerEntityEvents.getEntityUnload().subscribe(ctx -> { }).unsubscribe();
+        ServerLivingEntityEvents.getAllowDamage().subscribe(ctx -> { }).unsubscribe();
+        ServerLivingEntityEvents.getAfterDamage().subscribe(ctx -> { }).unsubscribe();
+        ServerLivingEntityEvents.getAllowDeath().subscribe(ctx -> { }).unsubscribe();
+        ServerLivingEntityEvents.getAfterDeath().subscribe(ctx -> { }).unsubscribe();
+        ServerChunkEvents.getChunkLoad().subscribe(ctx -> { }).unsubscribe();
+        ServerChunkEvents.getChunkUnload().subscribe(ctx -> { }).unsubscribe();
+        ExplosionEvents.getStart().subscribe(ctx -> { }).unsubscribe();
+        ExplosionEvents.getDetonate().subscribe(ctx -> { }).unsubscribe();
+
+        ResourceKey<CreativeModeTab> testTabKey = ResourceKey.create(
+            Registries.CREATIVE_MODE_TAB,
+            Identifier.fromNamespaceAndPath("javatest", "tab")
+        );
+        CreativeTabEvents.getModifyContents().subscribe(ctx -> { }).unsubscribe();
+        CreativeTabEvents.modifyContents(testTabKey, ctx -> { }).unsubscribe();
+        CreativeTabEvents.modifyContents(testTabKey, EventPriority.HIGH, ctx -> { }).unsubscribe();
+        ItemComponentEvents.getModifyDefaultComponents().subscribe(ctx -> { }).unsubscribe();
+        EntityAttributeEvents.getRegisterAttributes().subscribe(ctx -> { }).unsubscribe();
+        ReloadListenerEvents.getRegisterServerListeners().subscribe(ctx -> { }).unsubscribe();
+
+        ClientModLifecycleEvents.getClientSetup().subscribe(ctx -> { }).unsubscribe();
+        ClientReloadListenerEvents.getRegisterClientListeners().subscribe(ctx -> { }).unsubscribe();
+        HudLayerEvents.getRegisterLayers().subscribe(ctx ->
+            ctx.addAfter(VanillaHudLayer.HOTBAR, Identifier.fromNamespaceAndPath("javatest", "hud"), (gfx, dt) -> { })
+        ).unsubscribe();
+        KeyMappingEvents.getRegisterKeyMappings().subscribe(ctx -> { }).unsubscribe();
+        MenuScreenEvents.getRegisterMenuScreens().subscribe(ctx -> { }).unsubscribe();
+        ItemTooltipEvents.getTooltip().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getBeforeInit().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getAfterInit().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getBeforeRender().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getAfterRender().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getClose().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getKeyPressed().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getKeyReleased().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getCharTyped().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getMouseClicked().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getMouseReleased().subscribe(ctx -> { }).unsubscribe();
+        ScreenEvents.getMouseScrolled().subscribe(ctx -> { }).unsubscribe();
+        ClientLifecycleEvents.getStarted().subscribe(ctx -> { }).unsubscribe();
+        ClientLifecycleEvents.getStopping().subscribe(ctx -> { }).unsubscribe();
+        ClientTickEvents.getPreClientTick().subscribe(ctx -> { }).unsubscribe();
+        ClientTickEvents.getPostClientTick().subscribe(ctx -> { }).unsubscribe();
+        ClientTickEvents.getPreClientLevelTick().subscribe(ctx -> { }).unsubscribe();
+        ClientTickEvents.getPostClientLevelTick().subscribe(ctx -> { }).unsubscribe();
+        ClientLevelEvents.getLevelLoad().subscribe(ctx -> { }).unsubscribe();
+        ClientPlayerEvents.getPlayerJoin().subscribe(ctx -> { }).unsubscribe();
+        ClientPlayerEvents.getPlayerLeave().subscribe(ctx -> { }).unsubscribe();
 
         ServerConfigurationPacketListener dummyListener = (ServerConfigurationPacketListener) Proxy.newProxyInstance(
             ServerConfigurationPacketListener.class.getClassLoader(),
@@ -157,23 +362,161 @@ public class JavaInteropTest {
         assertEquals(1, clientPlatform.entityRendererCalls);
     }
 
-    private static final class FakeCorePlatform implements CorePlatform {
-        final Event<CommandRegistrationContext> commandRegistration = EventKt.event();
+    private static final class FakeCommonEventPlatform implements CommonEventPlatform {
+        final Event<ModSetupEventContext> commonSetup = EventKt.event();
+        final Event<TagsLoadedEventContext> tagsLoaded = EventKt.event();
+        final Event<CreativeTabModifyEventContext> modifyCreativeTab = EventKt.event();
+        final Event<ModifyDefaultItemComponentsEventContext> modifyDefaultItemComponents = EventKt.event();
+        final Event<RegisterEntityAttributesEventContext> registerEntityAttributes = EventKt.event();
+        final Event<RegisterServerReloadListenersEventContext> registerServerReloadListeners = EventKt.event();
         final Event<ServerTickEventContext> serverTickPre = EventKt.event();
         final Event<ServerTickEventContext> serverTickPost = EventKt.event();
+        final Event<ServerLevelTickEventContext> serverLevelTickPre = EventKt.event();
+        final Event<ServerLevelTickEventContext> serverLevelTickPost = EventKt.event();
+        final Event<PlayerTickEventContext> playerTickPre = EventKt.event();
+        final Event<PlayerTickEventContext> playerTickPost = EventKt.event();
         final Event<ServerLifecycleEventContext> serverStarting = EventKt.event();
         final Event<ServerLifecycleEventContext> serverStarted = EventKt.event();
         final Event<ServerLifecycleEventContext> serverStopping = EventKt.event();
         final Event<ServerLifecycleEventContext> serverStopped = EventKt.event();
+        final Event<ServerDatapackSyncEventContext> syncDataPackContents = EventKt.event();
         final Event<ServerLevelEventContext> levelLoad = EventKt.event();
         final Event<ServerLevelEventContext> levelUnload = EventKt.event();
+        final Event<ServerChunkLoadEventContext> chunkLoad = EventKt.event();
+        final Event<ServerChunkUnloadEventContext> chunkUnload = EventKt.event();
         final Event<ServerConfigurationConnectionEventContext> configurationStart = EventKt.event();
         final Event<ServerPlayerConnectionEventContext> playerServerJoin = EventKt.event();
         final Event<ServerPlayerConnectionEventContext> playerServerLeave = EventKt.event();
+        final Event<ServerPlayerCloneEventContext> playerServerClone = EventKt.event();
         final Event<ServerPlayerRespawnEventContext> playerServerAfterRespawn = EventKt.event();
+        final Event<ServerPlayerChangeDimensionEventContext> playerServerChangeDimension = EventKt.event();
         final Event<ServerPlayerBlockBreakEventContext> playerBlockBreakBefore = EventKt.event();
         final Event<ServerPlayerBlockBreakEventContext> playerBlockBreakAfter = EventKt.event();
         final Event<ServerPlayerBlockBreakEventContext> playerBlockBreakCanceled = EventKt.event();
+        final Event<PlayerUseBlockEventContext> playerUseBlock = EventKt.event();
+        final Event<PlayerUseItemEventContext> playerUseItem = EventKt.event();
+        final Event<PlayerAttackBlockEventContext> playerAttackBlock = EventKt.event();
+        final Event<PlayerUseEntityEventContext> playerUseEntity = EventKt.event();
+        final Event<PlayerAttackEntityEventContext> playerAttackEntity = EventKt.event();
+        final Event<BlockPlaceEventContext> blockPlace = EventKt.event();
+        final Event<EntityTrackingEventContext> entityStartTracking = EventKt.event();
+        final Event<EntityTrackingEventContext> entityStopTracking = EventKt.event();
+        final Event<ServerEntityEventContext> entityLoad = EventKt.event();
+        final Event<ServerEntityEventContext> entityUnload = EventKt.event();
+        final Event<LivingAllowDamageEventContext> livingAllowDamage = EventKt.event();
+        final Event<LivingAfterDamageEventContext> livingAfterDamage = EventKt.event();
+        final Event<LivingAllowDeathEventContext> livingAllowDeath = EventKt.event();
+        final Event<LivingDeathEventContext> livingAfterDeath = EventKt.event();
+        final Event<ExplosionStartEventContext> explosionStart = EventKt.event();
+        final Event<ExplosionDetonateEventContext> explosionDetonate = EventKt.event();
+
+        @Override public Event<ModSetupEventContext> getCommonSetup() { return commonSetup; }
+        @Override public Event<TagsLoadedEventContext> getTagsLoaded() { return tagsLoaded; }
+        @Override public Event<CreativeTabModifyEventContext> getModifyCreativeTab() { return modifyCreativeTab; }
+        @Override public Event<ModifyDefaultItemComponentsEventContext> getModifyDefaultItemComponents() { return modifyDefaultItemComponents; }
+        @Override public Event<RegisterEntityAttributesEventContext> getRegisterEntityAttributes() { return registerEntityAttributes; }
+        @Override public Event<RegisterServerReloadListenersEventContext> getRegisterServerReloadListeners() { return registerServerReloadListeners; }
+        @Override public Event<ServerTickEventContext> getServerTickPre() { return serverTickPre; }
+        @Override public Event<ServerTickEventContext> getServerTickPost() { return serverTickPost; }
+        @Override public Event<ServerLevelTickEventContext> getServerLevelTickPre() { return serverLevelTickPre; }
+        @Override public Event<ServerLevelTickEventContext> getServerLevelTickPost() { return serverLevelTickPost; }
+        @Override public Event<PlayerTickEventContext> getPlayerTickPre() { return playerTickPre; }
+        @Override public Event<PlayerTickEventContext> getPlayerTickPost() { return playerTickPost; }
+        @Override public Event<ServerLifecycleEventContext> getServerStarting() { return serverStarting; }
+        @Override public Event<ServerLifecycleEventContext> getServerStarted() { return serverStarted; }
+        @Override public Event<ServerLifecycleEventContext> getServerStopping() { return serverStopping; }
+        @Override public Event<ServerLifecycleEventContext> getServerStopped() { return serverStopped; }
+        @Override public Event<ServerDatapackSyncEventContext> getSyncDataPackContents() { return syncDataPackContents; }
+        @Override public Event<ServerLevelEventContext> getLevelLoad() { return levelLoad; }
+        @Override public Event<ServerLevelEventContext> getLevelUnload() { return levelUnload; }
+        @Override public Event<ServerChunkLoadEventContext> getChunkLoad() { return chunkLoad; }
+        @Override public Event<ServerChunkUnloadEventContext> getChunkUnload() { return chunkUnload; }
+        @Override public Event<ServerConfigurationConnectionEventContext> getConfigurationStart() { return configurationStart; }
+        @Override public Event<ServerPlayerConnectionEventContext> getPlayerServerJoin() { return playerServerJoin; }
+        @Override public Event<ServerPlayerConnectionEventContext> getPlayerServerLeave() { return playerServerLeave; }
+        @Override public Event<ServerPlayerCloneEventContext> getPlayerServerClone() { return playerServerClone; }
+        @Override public Event<ServerPlayerRespawnEventContext> getPlayerServerAfterRespawn() { return playerServerAfterRespawn; }
+        @Override public Event<ServerPlayerChangeDimensionEventContext> getPlayerServerChangeDimension() { return playerServerChangeDimension; }
+        @Override public Event<ServerPlayerBlockBreakEventContext> getPlayerBlockBreakBefore() { return playerBlockBreakBefore; }
+        @Override public Event<ServerPlayerBlockBreakEventContext> getPlayerBlockBreakAfter() { return playerBlockBreakAfter; }
+        @Override public Event<ServerPlayerBlockBreakEventContext> getPlayerBlockBreakCanceled() { return playerBlockBreakCanceled; }
+        @Override public Event<PlayerUseBlockEventContext> getPlayerUseBlock() { return playerUseBlock; }
+        @Override public Event<PlayerUseItemEventContext> getPlayerUseItem() { return playerUseItem; }
+        @Override public Event<PlayerAttackBlockEventContext> getPlayerAttackBlock() { return playerAttackBlock; }
+        @Override public Event<PlayerUseEntityEventContext> getPlayerUseEntity() { return playerUseEntity; }
+        @Override public Event<PlayerAttackEntityEventContext> getPlayerAttackEntity() { return playerAttackEntity; }
+        @Override public Event<BlockPlaceEventContext> getBlockPlace() { return blockPlace; }
+        @Override public Event<EntityTrackingEventContext> getEntityStartTracking() { return entityStartTracking; }
+        @Override public Event<EntityTrackingEventContext> getEntityStopTracking() { return entityStopTracking; }
+        @Override public Event<ServerEntityEventContext> getEntityLoad() { return entityLoad; }
+        @Override public Event<ServerEntityEventContext> getEntityUnload() { return entityUnload; }
+        @Override public Event<LivingAllowDamageEventContext> getLivingAllowDamage() { return livingAllowDamage; }
+        @Override public Event<LivingAfterDamageEventContext> getLivingAfterDamage() { return livingAfterDamage; }
+        @Override public Event<LivingAllowDeathEventContext> getLivingAllowDeath() { return livingAllowDeath; }
+        @Override public Event<LivingDeathEventContext> getLivingAfterDeath() { return livingAfterDeath; }
+        @Override public Event<ExplosionStartEventContext> getExplosionStart() { return explosionStart; }
+        @Override public Event<ExplosionDetonateEventContext> getExplosionDetonate() { return explosionDetonate; }
+    }
+
+    private static final class FakeClientEventPlatform implements ClientEventPlatform {
+        final Event<ModSetupEventContext> clientSetup = EventKt.event();
+        final Event<RegisterClientReloadListenersEventContext> registerClientReloadListeners = EventKt.event();
+        final Event<RegisterHudLayersEventContext> registerHudLayers = EventKt.event();
+        final Event<RegisterKeyMappingsEventContext> registerKeyMappings = EventKt.event();
+        final Event<RegisterMenuScreensEventContext> registerMenuScreens = EventKt.event();
+        final Event<ItemTooltipEventContext> itemTooltip = EventKt.event();
+        final Event<ScreenInitEventContext> screenBeforeInit = EventKt.event();
+        final Event<ScreenInitEventContext> screenAfterInit = EventKt.event();
+        final Event<ScreenRenderEventContext> screenBeforeRender = EventKt.event();
+        final Event<ScreenRenderEventContext> screenAfterRender = EventKt.event();
+        final Event<ScreenCloseEventContext> screenClose = EventKt.event();
+        final Event<ScreenKeyEventContext> screenKeyPressed = EventKt.event();
+        final Event<ScreenKeyEventContext> screenKeyReleased = EventKt.event();
+        final Event<ScreenCharTypedEventContext> screenCharTyped = EventKt.event();
+        final Event<ScreenMouseButtonEventContext> screenMouseClicked = EventKt.event();
+        final Event<ScreenMouseButtonEventContext> screenMouseReleased = EventKt.event();
+        final Event<ScreenMouseScrollEventContext> screenMouseScrolled = EventKt.event();
+        final Event<ClientLifecycleEventContext> clientStarted = EventKt.event();
+        final Event<ClientLifecycleEventContext> clientStopping = EventKt.event();
+        final Event<ClientTickEventContext> clientTickPre = EventKt.event();
+        final Event<ClientTickEventContext> clientTickPost = EventKt.event();
+        final Event<ClientLevelTickEventContext> clientLevelTickPre = EventKt.event();
+        final Event<ClientLevelTickEventContext> clientLevelTickPost = EventKt.event();
+        final Event<ClientLevelEventContext> clientLevelLoad = EventKt.event();
+        final Event<ClientPlayerJoinEventContext> clientPlayerJoin = EventKt.event();
+        final Event<ClientPlayerLeaveEventContext> clientPlayerLeave = EventKt.event();
+
+        @Override public Event<ModSetupEventContext> getClientSetup() { return clientSetup; }
+        @Override public Event<RegisterClientReloadListenersEventContext> getRegisterClientReloadListeners() { return registerClientReloadListeners; }
+        @Override public Event<RegisterHudLayersEventContext> getRegisterHudLayers() { return registerHudLayers; }
+        @Override public Event<RegisterKeyMappingsEventContext> getRegisterKeyMappings() { return registerKeyMappings; }
+        @Override public Event<RegisterMenuScreensEventContext> getRegisterMenuScreens() { return registerMenuScreens; }
+        @Override public Event<ItemTooltipEventContext> getItemTooltip() { return itemTooltip; }
+        @Override public Event<ScreenInitEventContext> getScreenBeforeInit() { return screenBeforeInit; }
+        @Override public Event<ScreenInitEventContext> getScreenAfterInit() { return screenAfterInit; }
+        @Override public Event<ScreenRenderEventContext> getScreenBeforeRender() { return screenBeforeRender; }
+        @Override public Event<ScreenRenderEventContext> getScreenAfterRender() { return screenAfterRender; }
+        @Override public Event<ScreenCloseEventContext> getScreenClose() { return screenClose; }
+        @Override public Event<ScreenKeyEventContext> getScreenKeyPressed() { return screenKeyPressed; }
+        @Override public Event<ScreenKeyEventContext> getScreenKeyReleased() { return screenKeyReleased; }
+        @Override public Event<ScreenCharTypedEventContext> getScreenCharTyped() { return screenCharTyped; }
+        @Override public Event<ScreenMouseButtonEventContext> getScreenMouseClicked() { return screenMouseClicked; }
+        @Override public Event<ScreenMouseButtonEventContext> getScreenMouseReleased() { return screenMouseReleased; }
+        @Override public Event<ScreenMouseScrollEventContext> getScreenMouseScrolled() { return screenMouseScrolled; }
+        @Override public Event<ClientLifecycleEventContext> getClientStarted() { return clientStarted; }
+        @Override public Event<ClientLifecycleEventContext> getClientStopping() { return clientStopping; }
+        @Override public Event<ClientTickEventContext> getClientTickPre() { return clientTickPre; }
+        @Override public Event<ClientTickEventContext> getClientTickPost() { return clientTickPost; }
+        @Override public Event<ClientLevelTickEventContext> getClientLevelTickPre() { return clientLevelTickPre; }
+        @Override public Event<ClientLevelTickEventContext> getClientLevelTickPost() { return clientLevelTickPost; }
+        @Override public Event<ClientLevelEventContext> getClientLevelLoad() { return clientLevelLoad; }
+        @Override public Event<ClientPlayerJoinEventContext> getClientPlayerJoin() { return clientPlayerJoin; }
+        @Override public Event<ClientPlayerLeaveEventContext> getClientPlayerLeave() { return clientPlayerLeave; }
+    }
+
+    private static final class FakeCorePlatform implements CorePlatform {
+        final Event<CommandRegistrationContext> commandRegistration = EventKt.event();
+        final FakeCommonEventPlatform events = new FakeCommonEventPlatform();
 
         @Override
         public RuntimeInfo getRuntime() {
@@ -205,31 +548,30 @@ public class JavaInteropTest {
             };
         }
 
-        @Override public Event<CommandRegistrationContext> getCommandRegistration() { return commandRegistration; }
-        @Override public Event<ServerTickEventContext> getServerTickPre() { return serverTickPre; }
-        @Override public Event<ServerTickEventContext> getServerTickPost() { return serverTickPost; }
-        @Override public Event<ServerLifecycleEventContext> getServerStarting() { return serverStarting; }
-        @Override public Event<ServerLifecycleEventContext> getServerStarted() { return serverStarted; }
-        @Override public Event<ServerLifecycleEventContext> getServerStopping() { return serverStopping; }
-        @Override public Event<ServerLifecycleEventContext> getServerStopped() { return serverStopped; }
-        @Override public Event<ServerLevelEventContext> getLevelLoad() { return levelLoad; }
-        @Override public Event<ServerLevelEventContext> getLevelUnload() { return levelUnload; }
-        @Override public Event<ServerConfigurationConnectionEventContext> getConfigurationStart() { return configurationStart; }
-        @Override public Event<ServerPlayerConnectionEventContext> getPlayerServerJoin() { return playerServerJoin; }
-        @Override public Event<ServerPlayerConnectionEventContext> getPlayerServerLeave() { return playerServerLeave; }
-        @Override public Event<ServerPlayerRespawnEventContext> getPlayerServerAfterRespawn() { return playerServerAfterRespawn; }
-        @Override public Event<ServerPlayerBlockBreakEventContext> getPlayerBlockBreakBefore() { return playerBlockBreakBefore; }
-        @Override public Event<ServerPlayerBlockBreakEventContext> getPlayerBlockBreakAfter() { return playerBlockBreakAfter; }
-        @Override public Event<ServerPlayerBlockBreakEventContext> getPlayerBlockBreakCanceled() { return playerBlockBreakCanceled; }
+        @Override
+        public Event<CommandRegistrationContext> getCommandRegistration() {
+            return commandRegistration;
+        }
+
+        @Override
+        public CommonEventPlatform getEvents() {
+            return events;
+        }
     }
 
     private static final class FakeCoreClientPlatform implements CoreClientPlatform {
         final Event<ClientCommandRegistrationContext> clientCommandRegistration = EventKt.event();
+        final FakeClientEventPlatform events = new FakeClientEventPlatform();
         int entityRendererCalls = 0;
 
         @Override
         public Event<ClientCommandRegistrationContext> getClientCommandRegistration() {
             return clientCommandRegistration;
+        }
+
+        @Override
+        public ClientEventPlatform getEvents() {
+            return events;
         }
 
         @Override

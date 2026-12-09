@@ -2,11 +2,14 @@ package dev.pandasystems.pandalib.core.fabric.event
 
 import dev.pandasystems.pandalib.core.event.Event
 import dev.pandasystems.pandalib.core.event.ServerPlayerBlockBreakEventContext
+import dev.pandasystems.pandalib.core.event.ServerPlayerChangeDimensionEventContext
+import dev.pandasystems.pandalib.core.event.ServerPlayerCloneEventContext
 import dev.pandasystems.pandalib.core.event.ServerPlayerConnectionEventContext
 import dev.pandasystems.pandalib.core.event.ServerPlayerRespawnEventContext
 import dev.pandasystems.pandalib.core.event.ServerPlayerRespawnEventContextFabric
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.Level
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents as FabricServerEntityLevelChangeEvents
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents as FabricServerPlayerEvents
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents as FabricPlayerBlockBreakEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents as FabricConnectionEvents
@@ -30,6 +33,17 @@ internal object ServerPlayerEventsImpl {
 		onInvoke = { _, _ -> }
 	)
 
+	val playerServerClone: Event<ServerPlayerCloneEventContext> = FabricServerPlayerEvents.COPY_FROM.bindEvent(
+		createListener = { subInvoker ->
+			FabricServerPlayerEvents.CopyFrom { oldPlayer, newPlayer, alive ->
+				subInvoker(ServerPlayerCloneEventContext(original = oldPlayer, player = newPlayer, alive = alive))
+			}
+		},
+		onInvoke = { ctx, eventInvoker ->
+			eventInvoker.copyFromPlayer(ctx.original, ctx.player, ctx.alive)
+		}
+	)
+
 	val playerServerAfterRespawn: Event<ServerPlayerRespawnEventContext> = FabricServerPlayerEvents.AFTER_RESPAWN.bindEvent(
 		createListener = { subInvoker ->
 			FabricServerPlayerEvents.AfterRespawn { oldPlayer, newPlayer, alive ->
@@ -51,6 +65,29 @@ internal object ServerPlayerEventsImpl {
 			}
 		}
 	)
+
+	val playerServerChangeDimension: Event<ServerPlayerChangeDimensionEventContext> =
+		FabricServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.bindEvent(
+			createListener = { subInvoker ->
+				FabricServerEntityLevelChangeEvents.AfterPlayerChange { player, origin, destination ->
+					subInvoker(
+						ServerPlayerChangeDimensionEventContext(
+							player = player,
+							from = origin.dimension(),
+							to = destination.dimension(),
+						)
+					)
+				}
+			},
+			onInvoke = { ctx, eventInvoker ->
+				val server = ctx.player.level().server
+				val fromLevel = server.getLevel(ctx.from)
+				val toLevel = server.getLevel(ctx.to)
+				if (fromLevel != null && toLevel != null) {
+					eventInvoker.afterChangeLevel(ctx.player, fromLevel, toLevel)
+				}
+			}
+		)
 
 	val playerBlockBreakBefore: Event<ServerPlayerBlockBreakEventContext> = FabricPlayerBlockBreakEvents.BEFORE.bindEvent(
 		createListener = { subInvoker ->
@@ -97,3 +134,4 @@ internal object ServerPlayerEventsImpl {
 		}
 	)
 }
+

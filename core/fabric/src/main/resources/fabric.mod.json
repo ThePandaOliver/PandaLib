@@ -22,6 +22,9 @@
 			"dev.pandasystems.pandalib.core.fabric.FabricClientInit"
 		]
 	},
+	"mixins": [
+		"pandalib-core-fabric.mixins.json"
+	],
 	"depends": {
 		"fabricloader": ">=${fabric_loader_version}",
 		"fabric-api": "*",

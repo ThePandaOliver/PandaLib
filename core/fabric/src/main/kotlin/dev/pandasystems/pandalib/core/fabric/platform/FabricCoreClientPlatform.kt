@@ -38,6 +38,8 @@ import dev.pandasystems.pandalib.core.fabric.event.client.ItemTooltipEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.client.KeyMappingEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.client.MenuScreenEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.client.ScreenEventsImpl
+import dev.pandasystems.pandalib.core.fabric.mod.FabricModConfigScreenPlatform
+import dev.pandasystems.pandalib.core.mod.ModConfigScreenPlatform
 import dev.pandasystems.pandalib.core.platform.ClientEventPlatform
 import dev.pandasystems.pandalib.core.platform.CoreClientPlatform
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
@@ -63,6 +65,8 @@ import java.util.function.Supplier
 
 @AutoService(CoreClientPlatform::class)
 class FabricCoreClientPlatform : CoreClientPlatform {
+	override val modConfigScreens: ModConfigScreenPlatform = FabricModConfigScreenPlatform()
+
 	override val clientCommandRegistration: Event<ClientCommandRegistrationContext> =
 		event<ClientCommandRegistrationContext>().also { event ->
 			ClientCommandRegistrationCallback.EVENT.register { dispatcher, buildContext ->

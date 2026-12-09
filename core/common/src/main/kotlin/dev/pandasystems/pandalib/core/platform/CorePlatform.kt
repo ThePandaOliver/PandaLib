@@ -3,6 +3,8 @@ package dev.pandasystems.pandalib.core.platform
 import dev.pandasystems.pandalib.core.command.ClientCommandRegistrationContext
 import dev.pandasystems.pandalib.core.command.CommandRegistrationContext
 import dev.pandasystems.pandalib.core.event.Event
+import dev.pandasystems.pandalib.core.mod.ModConfigScreenPlatform
+import dev.pandasystems.pandalib.core.mod.ModPlatform
 import dev.pandasystems.pandalib.core.registry.DeferredObject
 import dev.pandasystems.pandalib.core.registry.DeferredRegistry
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
@@ -20,6 +22,7 @@ import java.util.function.Supplier
 interface CorePlatform {
 	val runtime: RuntimeInfo
 	val paths: PathsInfo
+	val mods: ModPlatform
 
 	fun <T : Any> createRegistry(registryKey: ResourceKey<out Registry<T>>): DeferredRegistry<T>
 
@@ -42,6 +45,7 @@ interface CorePlatform {
 interface CoreClientPlatform {
 	val clientCommandRegistration: Event<ClientCommandRegistrationContext>
 	val events: ClientEventPlatform
+	val modConfigScreens: ModConfigScreenPlatform
 
 	fun <T : Entity> registerEntityRenderer(
 		type: Supplier<out EntityType<out T>>,

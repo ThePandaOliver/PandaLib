@@ -36,6 +36,10 @@ import dev.pandasystems.pandalib.core.event.client.ScreenRenderEventContext
 import dev.pandasystems.pandalib.core.event.client.VanillaHudLayer
 import dev.pandasystems.pandalib.core.handles.Identifier
 import dev.pandasystems.pandalib.core.handles.id
+import dev.pandasystems.pandalib.core.mod.ModConfigScreenPlatform
+import dev.pandasystems.pandalib.core.mod.ModInfo
+import dev.pandasystems.pandalib.core.mod.ModPlatform
+import dev.pandasystems.pandalib.core.mod.client.ModConfigScreenFactory
 import dev.pandasystems.pandalib.core.platform.ClientEventPlatform
 import dev.pandasystems.pandalib.core.platform.CommonEventPlatform
 import dev.pandasystems.pandalib.core.platform.CoreClientPlatform
@@ -44,6 +48,7 @@ import dev.pandasystems.pandalib.core.platform.RuntimeEnvironment
 import dev.pandasystems.pandalib.core.platform.RuntimeType
 import dev.pandasystems.pandalib.core.platform.Services
 import dev.pandasystems.pandalib.core.registry.DeferredRegistry
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.client.renderer.entity.EntityRendererProvider
@@ -433,6 +438,10 @@ class EventApiTest {
 	) : CorePlatform {
 		override val runtime = CorePlatform.RuntimeInfo(RuntimeType.FABRIC, RuntimeEnvironment.CLIENT, true)
 		override val paths = CorePlatform.PathsInfo(Path.of("game"), Path.of("config"), Path.of("mods"))
+		override val mods: ModPlatform = object : ModPlatform {
+			override val mods: Collection<ModInfo> = emptyList()
+			override fun getMod(modId: String): ModInfo? = null
+		}
 		override val commandRegistration: Event<CommandRegistrationContext> = event()
 
 		override fun <T : Any> createRegistry(registryKey: ResourceKey<out Registry<T>>): DeferredRegistry<T> =
@@ -443,6 +452,12 @@ class EventApiTest {
 		override val events: ClientEventPlatform,
 	) : CoreClientPlatform {
 		override val clientCommandRegistration: Event<ClientCommandRegistrationContext> = event()
+		override val modConfigScreens: ModConfigScreenPlatform = object : ModConfigScreenPlatform {
+			override fun register(modId: String, factory: ModConfigScreenFactory) = Unit
+			override fun hasConfigScreen(modId: String): Boolean = false
+			override fun createConfigScreen(modId: String, parent: Screen?): Screen? = null
+			override fun getRegisteredModIds(): Set<String> = emptySet()
+		}
 
 		override fun <T : Entity> registerEntityRenderer(
 			type: Supplier<out EntityType<out T>>,

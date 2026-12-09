@@ -37,7 +37,9 @@ import dev.pandasystems.pandalib.core.neoforge.event.client.HudLayerEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.client.ItemTooltipEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.client.KeyMappingEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.client.MenuScreenEventsImpl
+import dev.pandasystems.pandalib.core.mod.ModConfigScreenPlatform
 import dev.pandasystems.pandalib.core.neoforge.event.client.ScreenEventsImpl
+import dev.pandasystems.pandalib.core.neoforge.mod.NeoForgeModConfigScreenPlatform
 import dev.pandasystems.pandalib.core.platform.ClientEventPlatform
 import dev.pandasystems.pandalib.core.platform.CoreClientPlatform
 import net.minecraft.client.Minecraft
@@ -63,6 +65,8 @@ import java.util.function.Supplier
 
 @AutoService(CoreClientPlatform::class)
 class NeoForgeCoreClientPlatform : CoreClientPlatform {
+	override val modConfigScreens: ModConfigScreenPlatform = NeoForgeModConfigScreenPlatform()
+
 	override val clientCommandRegistration: Event<ClientCommandRegistrationContext> =
 		event<ClientCommandRegistrationContext>().also { event ->
 			NeoForge.EVENT_BUS.addListener<RegisterClientCommandsEvent> { registerEvent ->

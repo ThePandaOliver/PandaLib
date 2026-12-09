@@ -1,0 +1,66 @@
+package dev.pandasystems.pandalib.core.neoforge.mod
+
+import dev.pandasystems.pandalib.core.mod.ModConfigScreenPlatform
+import dev.pandasystems.pandalib.core.mod.client.ModConfigScreenFactory
+import dev.pandasystems.pandalib.core.modId
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
+import net.neoforged.fml.ModList
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory
+import org.slf4j.LoggerFactory
+import java.util.concurrent.ConcurrentHashMap
+
+internal class NeoForgeModConfigScreenPlatform : ModConfigScreenPlatform {
+	private val logger = LoggerFactory.getLogger(modId)
+	private val registeredFactories = ConcurrentHashMap<String, ModConfigScreenFactory>()
+
+	override fun register(modId: String, factory: ModConfigScreenFactory) {
+		registeredFactories[modId] = factory
+
+		val modList = ModList.get()
+		if (modList == null) {
+			logger.warn("Registered config screen for mod '{}' before ModList was initialized", modId)
+			return
+		}
+
+		val container = modList.getModContainerById(modId).orElse(null)
+		if (container == null) {
+			logger.warn("Registered config screen for unknown NeoForge mod '{}'", modId)
+			return
+		}
+
+		container.registerExtensionPoint(
+			IConfigScreenFactory::class.java,
+			IConfigScreenFactory { _, parent -> factory.create(parent) ?: parent }
+		)
+	}
+
+	override fun hasConfigScreen(modId: String): Boolean {
+		if (registeredFactories.containsKey(modId)) return true
+		val container = ModList.get()?.getModContainerById(modId)?.orElse(null) ?: return false
+		return container.getCustomExtension(IConfigScreenFactory::class.java).isPresent
+	}
+
+	override fun createConfigScreen(modId: String, parent: Screen?): Screen? {
+		registeredFactories[modId]?.let { factory ->
+			return factory.create(parent)
+		}
+		val container = ModList.get()?.getModContainerById(modId)?.orElse(null) ?: return null
+		val extension = container.getCustomExtension(IConfigScreenFactory::class.java).orElse(null) ?: return null
+		val resolvedParent = parent ?: Minecraft.getInstance().gui.screen() ?: return null
+		return extension.createScreen(container, resolvedParent)
+	}
+
+	override fun getRegisteredModIds(): Set<String> {
+		val result = LinkedHashSet<String>()
+		result.addAll(registeredFactories.keys)
+		val modList = ModList.get() ?: return result
+		for (modInfo in modList.mods) {
+			val container = modList.getModContainerById(modInfo.modId).orElse(null) ?: continue
+			if (container.getCustomExtension(IConfigScreenFactory::class.java).isPresent) {
+				result.add(modInfo.modId)
+			}
+		}
+		return result
+	}
+}

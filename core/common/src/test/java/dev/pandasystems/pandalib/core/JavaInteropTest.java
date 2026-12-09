@@ -93,6 +93,19 @@ import dev.pandasystems.pandalib.core.event.client.ScreenMouseButtonEventContext
 import dev.pandasystems.pandalib.core.event.client.ScreenMouseScrollEventContext;
 import dev.pandasystems.pandalib.core.event.client.ScreenRenderEventContext;
 import dev.pandasystems.pandalib.core.event.client.VanillaHudLayer;
+import dev.pandasystems.pandalib.core.mod.LoadedMods;
+import dev.pandasystems.pandalib.core.mod.ModConfigScreenPlatform;
+import dev.pandasystems.pandalib.core.mod.ModDependency;
+import dev.pandasystems.pandalib.core.mod.ModDependencyKind;
+import dev.pandasystems.pandalib.core.mod.ModEnvironment;
+import dev.pandasystems.pandalib.core.mod.ModImage;
+import dev.pandasystems.pandalib.core.mod.ModInfo;
+import dev.pandasystems.pandalib.core.mod.ModLinks;
+import dev.pandasystems.pandalib.core.mod.ModLinksBuilder;
+import dev.pandasystems.pandalib.core.mod.ModPerson;
+import dev.pandasystems.pandalib.core.mod.ModPlatform;
+import dev.pandasystems.pandalib.core.mod.client.ModConfigScreenFactory;
+import dev.pandasystems.pandalib.core.mod.client.ModConfigScreens;
 import dev.pandasystems.pandalib.core.platform.ClientEventPlatform;
 import dev.pandasystems.pandalib.core.platform.CommonEventPlatform;
 import dev.pandasystems.pandalib.core.platform.CoreClientPlatform;
@@ -107,6 +120,7 @@ import dev.pandasystems.pandalib.core.registry.DeferredObject;
 import dev.pandasystems.pandalib.core.registry.DeferredRegistry;
 import dev.pandasystems.pandalib.core.registry.RegistryEntryFactory;
 import dev.pandasystems.pandalib.core.rendering.RendererRegistry;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -115,6 +129,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -127,17 +142,26 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.junit.After;
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -360,6 +384,33 @@ public class JavaInteropTest {
         assertEquals(0, clientPlatform.entityRendererCalls);
         RendererRegistry.registerEntityRenderer(dummySupplier, ctx -> null);
         assertEquals(1, clientPlatform.entityRendererCalls);
+
+        // LoadedMods & ModInfo
+        assertEquals(1, LoadedMods.getCount());
+        assertTrue(LoadedMods.isLoaded("pandalib"));
+        assertFalse(LoadedMods.isLoaded("missing"));
+        assertTrue(LoadedMods.find("pandalib").isPresent());
+        assertFalse(LoadedMods.find("missing").isPresent());
+        ModInfo mod = LoadedMods.require("pandalib");
+        assertEquals("PandaLib", mod.getDisplayName());
+        assertEquals("https://example.com", mod.getLinks().getHomepage());
+        assertEquals("https://discord.gg/example", mod.getLinks().getDiscord());
+        assertNotNull(mod.getIcon());
+        assertArrayEquals(new byte[]{1, 2, 3}, mod.getIcon().readBytes());
+        assertNotNull(mod.getBanner());
+
+        // ModConfigScreens
+        assertFalse(ModConfigScreens.hasConfigScreen("pandalib"));
+        AtomicInteger factoryCalls = new AtomicInteger();
+        ModConfigScreens.register("pandalib", parent -> {
+            factoryCalls.incrementAndGet();
+            return null;
+        });
+        assertTrue(ModConfigScreens.hasConfigScreen("pandalib"));
+        assertTrue(ModConfigScreens.getModIdsWithConfigScreens().contains("pandalib"));
+        assertNull(ModConfigScreens.createConfigScreen("pandalib"));
+        assertNull(ModConfigScreens.createConfigScreen("pandalib", null));
+        assertEquals(2, factoryCalls.get());
     }
 
     private static final class FakeCommonEventPlatform implements CommonEventPlatform {
@@ -514,9 +565,67 @@ public class JavaInteropTest {
         @Override public Event<ClientPlayerLeaveEventContext> getClientPlayerLeave() { return clientPlayerLeave; }
     }
 
+    private static final class FakeModImage implements ModImage {
+        private final String path;
+        private final byte[] bytes;
+
+        FakeModImage(String path, byte[] bytes) {
+            this.path = path;
+            this.bytes = bytes;
+        }
+
+        @Override public String getPath() { return path; }
+        @Override public InputStream openStream() { return new ByteArrayInputStream(bytes); }
+    }
+
+    private static final class FakeModInfo implements ModInfo {
+        private final ModLinks links = new ModLinksBuilder()
+            .homepage("https://example.com")
+            .put("modmenu.discord", "https://discord.gg/example")
+            .build();
+        private final ModImage icon = new FakeModImage("assets/pandalib/icon.png", new byte[]{1, 2, 3});
+        private final ModImage banner = new FakeModImage("assets/pandalib/banner.png", new byte[]{4, 5, 6});
+
+        @Override public String getId() { return "pandalib"; }
+        @Override public String getDisplayName() { return "PandaLib"; }
+        @Override public String getVersion() { return "1.0.0"; }
+        @Override public String getDescription() { return "Test mod"; }
+        @Override public List<ModPerson> getAuthors() { return List.of(new ModPerson("Panda")); }
+        @Override public List<ModPerson> getContributors() { return List.of(); }
+        @Override public String getCredits() { return null; }
+        @Override public List<String> getLicenses() { return List.of("LGPL-3.0"); }
+        @Override public ModEnvironment getEnvironment() { return ModEnvironment.BOTH; }
+        @Override public ModLinks getLinks() { return links; }
+        @Override public ModImage getIcon() { return icon; }
+        @Override public ModImage getBanner() { return banner; }
+        @Override public Set<String> getProvides() { return Set.of(); }
+        @Override public List<ModDependency> getDependencies() {
+            return List.of(new ModDependency("minecraft", ModDependencyKind.REQUIRED, "26.2"));
+        }
+        @Override public String getParentModId() { return null; }
+        @Override public Set<String> getNestedModIds() { return Set.of(); }
+        @Override public boolean isBuiltin() { return false; }
+        @Override public List<Path> getRootPaths() { return List.of(); }
+        @Override public Map<String, Object> getCustomProperties() { return Map.of(); }
+        @Override public Path findPath(String path) { return null; }
+        @Override public InputStream openResource(String path) { return null; }
+    }
+
     private static final class FakeCorePlatform implements CorePlatform {
         final Event<CommandRegistrationContext> commandRegistration = EventKt.event();
         final FakeCommonEventPlatform events = new FakeCommonEventPlatform();
+        final FakeModInfo pandaMod = new FakeModInfo();
+        final ModPlatform mods = new ModPlatform() {
+            @Override
+            public Collection<ModInfo> getMods() {
+                return List.of(pandaMod);
+            }
+
+            @Override
+            public ModInfo getMod(String modId) {
+                return "pandalib".equals(modId) ? pandaMod : null;
+            }
+        };
 
         @Override
         public RuntimeInfo getRuntime() {
@@ -526,6 +635,11 @@ public class JavaInteropTest {
         @Override
         public PathsInfo getPaths() {
             return new PathsInfo(Path.of("game"), Path.of("config"), Path.of("mods"));
+        }
+
+        @Override
+        public ModPlatform getMods() {
+            return mods;
         }
 
         @Override
@@ -562,6 +676,29 @@ public class JavaInteropTest {
     private static final class FakeCoreClientPlatform implements CoreClientPlatform {
         final Event<ClientCommandRegistrationContext> clientCommandRegistration = EventKt.event();
         final FakeClientEventPlatform events = new FakeClientEventPlatform();
+        final Map<String, ModConfigScreenFactory> configScreens = new LinkedHashMap<>();
+        final ModConfigScreenPlatform modConfigScreens = new ModConfigScreenPlatform() {
+            @Override
+            public void register(String modId, ModConfigScreenFactory factory) {
+                configScreens.put(modId, factory);
+            }
+
+            @Override
+            public boolean hasConfigScreen(String modId) {
+                return configScreens.containsKey(modId);
+            }
+
+            @Override
+            public Screen createConfigScreen(String modId, Screen parent) {
+                ModConfigScreenFactory factory = configScreens.get(modId);
+                return factory == null ? null : factory.create(parent);
+            }
+
+            @Override
+            public Set<String> getRegisteredModIds() {
+                return Set.copyOf(configScreens.keySet());
+            }
+        };
         int entityRendererCalls = 0;
 
         @Override
@@ -572,6 +709,11 @@ public class JavaInteropTest {
         @Override
         public ClientEventPlatform getEvents() {
             return events;
+        }
+
+        @Override
+        public ModConfigScreenPlatform getModConfigScreens() {
+            return modConfigScreens;
         }
 
         @Override

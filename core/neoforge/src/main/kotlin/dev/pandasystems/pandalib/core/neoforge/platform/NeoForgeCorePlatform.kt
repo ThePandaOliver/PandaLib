@@ -39,6 +39,7 @@ import dev.pandasystems.pandalib.core.event.ServerTickEventContext
 import dev.pandasystems.pandalib.core.event.TagsLoadedEventContext
 import dev.pandasystems.pandalib.core.event.event
 import dev.pandasystems.pandalib.core.handles.Identifier
+import dev.pandasystems.pandalib.core.mod.ModPlatform
 import dev.pandasystems.pandalib.core.neoforge.event.BlockEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.CommonLifecycleEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.CreativeTabEventsImpl
@@ -58,6 +59,7 @@ import dev.pandasystems.pandalib.core.neoforge.event.ServerLifecycleEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.ServerLivingEntityEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.ServerPlayerEventsImpl
 import dev.pandasystems.pandalib.core.neoforge.event.ServerTickEventsImpl
+import dev.pandasystems.pandalib.core.neoforge.mod.NeoForgeModPlatform
 import dev.pandasystems.pandalib.core.platform.CommonEventPlatform
 import dev.pandasystems.pandalib.core.platform.CorePlatform
 import dev.pandasystems.pandalib.core.platform.RuntimeEnvironment
@@ -92,6 +94,8 @@ class NeoForgeCorePlatform : CorePlatform {
 		configPath = FMLPaths.CONFIGDIR.get(),
 		modsPath = FMLPaths.MODSDIR.get(),
 	)
+
+	override val mods: ModPlatform = NeoForgeModPlatform()
 
 	override val commandRegistration: Event<CommandRegistrationContext> = event<CommandRegistrationContext>().also { event ->
 		NeoForge.EVENT_BUS.addListener<RegisterCommandsEvent> { registerEvent ->

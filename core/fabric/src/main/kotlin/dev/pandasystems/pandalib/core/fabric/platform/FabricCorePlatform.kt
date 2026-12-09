@@ -57,7 +57,9 @@ import dev.pandasystems.pandalib.core.fabric.event.ServerLifecycleEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerLivingEntityEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerPlayerEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerTickEventsImpl
+import dev.pandasystems.pandalib.core.fabric.mod.FabricModPlatform
 import dev.pandasystems.pandalib.core.handles.Identifier
+import dev.pandasystems.pandalib.core.mod.ModPlatform
 import dev.pandasystems.pandalib.core.platform.CommonEventPlatform
 import dev.pandasystems.pandalib.core.platform.CorePlatform
 import dev.pandasystems.pandalib.core.platform.RuntimeEnvironment
@@ -91,6 +93,8 @@ class FabricCorePlatform : CorePlatform {
 		configPath = loader.configDir,
 		modsPath = loader.gameDir.resolve("mods"),
 	)
+
+	override val mods: ModPlatform = FabricModPlatform(loader)
 
 	override val commandRegistration: Event<CommandRegistrationContext> = event<CommandRegistrationContext>().also { event ->
 		CommandRegistrationCallback.EVENT.register { dispatcher, buildContext, selection ->

@@ -4,6 +4,9 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
 kotlinx-io = "0.9.3"
 kotlinx-datetime = "0.8.0"
+json5k = "0.3.0"
+tomlkt = "0.6.1"
+kaml = "0.104.0"
 
 ksp = "2.3.14"
 
@@ -25,6 +28,9 @@ kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 kotlinx-io = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 kotlinx-io-bytestring = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring", version.ref = "kotlinx-io" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+json5k = { module = "io.github.xn32:json5k", version.ref = "json5k" }
+tomlkt = { module = "dev.eav.tomlkt:tomlkt", version.ref = "tomlkt" }
+kaml = { module = "com.charleskorn.kaml:kaml", version.ref = "kaml" }
 
 autoService-ksp = { module = "dev.zacsweers.autoservice:auto-service-ksp", version.ref = "autoService-ksp" }
 autoService-annotations = { module = "com.google.auto.service:auto-service-annotations", version.ref = "autoService-annotations" }

@@ -1,73 +1,116 @@
 package dev.pandasystems.pandalib.config
 
 import dev.pandasystems.pandalib.config.codecs.JsonConfigCodec
+import dev.pandasystems.pandalib.config.schema.ConfigSchema
+import dev.pandasystems.pandalib.config.store.FileConfigStore
 import dev.pandasystems.pandalib.config.store.InMemoryConfigStore
 import kotlinx.serialization.Serializable
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import java.nio.file.Path
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.readText
+import kotlin.test.*
 
 @Serializable
-private data class SampleConfig(val name: String = "default", val count: Int = 0)
+private data class SampleConfig(
+    val name: String = "default",
+    val count: Int = 0,
+)
 
 class ConfigManagerTest {
+    private lateinit var tempDir: Path
+
+    @BeforeTest
+    fun setUp() {
+        tempDir = createTempDirectory("pandalib-config-test")
+    }
+
+    @AfterTest
+    fun tearDown() {
+        tempDir.toFile().deleteRecursively()
+    }
+
     @Test
-    fun `load creates and persists the default value when the store is empty`() {
-        val store = InMemoryConfigStore()
+    fun `load creates default with companion schema and does not rewrite existing store`() {
+        val store = InMemoryConfigStore(name = "mymod.json")
 
         val handle = ConfigManager.load(store, default = { SampleConfig() })
 
         assertEquals(SampleConfig(), handle.value)
+        assertEquals("./.schemas/mymod.schema.json", handle.schemaReference)
         assertTrue(store.exists())
-    }
-
-    @Test
-    fun `load reads the existing value from the store without rewriting it`() {
-        val store = InMemoryConfigStore()
-        val codec = JsonConfigCodec()
-        store.writeAtomically(codec.encode(SampleConfig.serializer(), SampleConfig(name = "existing", count = 5)))
-
-        val handle = ConfigManager.load(store, default = { SampleConfig() }, codec = codec)
-
-        assertEquals(SampleConfig(name = "existing", count = 5), handle.value)
         assertEquals(1, store.writeCount)
+        assertEquals(1, store.schemaWriteCount)
+        assertNotNull(store.schemaContent)
+
+        val reloaded = ConfigManager.load(store, default = { SampleConfig() })
+        assertEquals(handle.value, reloaded.value)
+        assertEquals(1, store.writeCount)
+        assertEquals(1, store.schemaWriteCount)
     }
 
     @Test
-    fun `update mutates the in-memory value without writing to the store`() {
-        val store = InMemoryConfigStore()
-        val handle = ConfigManager.load(store, default = { SampleConfig() })
-        val writesAfterLoad = store.writeCount
-
-        val updated = handle.update { it.copy(count = it.count + 1) }
-
-        assertEquals(1, updated.count)
-        assertEquals(1, handle.value.count)
-        assertEquals(writesAfterLoad, store.writeCount)
-    }
-
-    @Test
-    fun `save persists the current value to the store`() {
+    fun `update mutates memory, save persists, and reload discards unsaved edits`() {
         val store = InMemoryConfigStore()
         val codec = JsonConfigCodec()
-        val handle = ConfigManager.load(store, default = { SampleConfig() }, codec = codec)
-        handle.update { it.copy(name = "saved") }
+        val handle = ConfigManager.load(
+            store = store,
+            default = { SampleConfig() },
+            codec = codec,
+            schema = ConfigSchema.Disabled,
+        )
+
+        handle.update { it.copy(count = 5) }
+        assertEquals(5, handle.value.count)
+        assertEquals(1, store.writeCount)
 
         handle.save()
+        assertEquals(2, store.writeCount)
+        assertEquals(5, codec.decode(SampleConfig.serializer(), store.read()).count)
 
-        val persisted = codec.decode(SampleConfig.serializer(), store.read())
-        assertEquals("saved", persisted.name)
+        handle.update { it.copy(name = "unsaved") }
+        val reloaded = handle.reload()
+        assertEquals(SampleConfig(name = "default", count = 5), reloaded)
+        assertEquals(reloaded, handle.value)
     }
 
     @Test
-    fun `reload discards unsaved changes and re-reads from the store`() {
-        val store = InMemoryConfigStore()
-        val handle = ConfigManager.load(store, default = { SampleConfig() })
-        handle.update { it.copy(name = "unsaved") }
+    fun `FileConfigStore writes atomically with parents and creates sequential backups`() {
+        val nestedPath = tempDir.resolve("nested/deeper/config.json")
+        val store = FileConfigStore(nestedPath)
 
-        val reloaded = handle.reload()
+        assertFalse(store.exists())
+        store.writeAtomically("first".encodeToByteArray())
+        store.writeAtomically("second".encodeToByteArray())
 
-        assertEquals(SampleConfig(), reloaded)
-        assertEquals(SampleConfig(), handle.value)
+        assertTrue(store.exists())
+        assertEquals("second", nestedPath.readText())
+        assertTrue(nestedPath.parent.listDirectoryEntries("config.json.*.tmp").isEmpty())
+
+        store.backup("v0", "b1".encodeToByteArray())
+        store.backup("v0", "b2".encodeToByteArray())
+        store.backup("v0", "b3".encodeToByteArray())
+
+        assertEquals("b1", nestedPath.parent.resolve("config.json.v0.bak").readText())
+        assertEquals("b2", nestedPath.parent.resolve("config.json.v0.1.bak").readText())
+        assertEquals("b3", nestedPath.parent.resolve("config.json.v0.2.bak").readText())
+    }
+
+    @Test
+    fun `FileConfigStore integration persists config and local schema across handles`() {
+        val path = tempDir.resolve("mymod.json")
+        val store = FileConfigStore(path)
+
+        val first = ConfigManager.load(store, default = { SampleConfig() })
+        first.update { it.copy(name = "persisted", count = 42) }
+        first.save()
+
+        val schemaPath = tempDir.resolve(".schemas/mymod.schema.json")
+        assertTrue(path.exists())
+        assertTrue(schemaPath.exists())
+
+        val second = ConfigManager.load(FileConfigStore(path), default = { SampleConfig() })
+        assertEquals(SampleConfig(name = "persisted", count = 42), second.value)
     }
 }

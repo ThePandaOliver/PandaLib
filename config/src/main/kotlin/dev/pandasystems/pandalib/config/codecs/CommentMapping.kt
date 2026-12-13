@@ -8,8 +8,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.encoding.CompositeEncoder
 import kotlinx.serialization.encoding.Encoder
-import java.util.Collections
-import java.util.IdentityHashMap
+import java.util.*
 
 internal fun <T> withConfigComments(
     serializer: SerializationStrategy<T>,
@@ -31,11 +30,15 @@ private class CommentMappingEncoder(
     private val delegate: Encoder,
     private val annotationFactory: (List<String>) -> Annotation,
 ) : Encoder by delegate {
-    override fun beginStructure(descriptor: SerialDescriptor): CompositeEncoder =
-        CommentMappingCompositeEncoder(
-            delegate.beginStructure(descriptor.withConfigComments(annotationFactory)),
-            annotationFactory,
+    override fun beginStructure(descriptor: SerialDescriptor): CompositeEncoder {
+        val mapped = descriptor.withConfigComments(annotationFactory)
+        return CommentMappingCompositeEncoder(
+            delegate = delegate.beginStructure(mapped),
+            sourceDescriptor = descriptor,
+            mappedDescriptor = mapped,
+            annotationFactory = annotationFactory,
         )
+    }
 
     override fun encodeInline(descriptor: SerialDescriptor): Encoder =
         CommentMappingEncoder(delegate.encodeInline(descriptor.withConfigComments(annotationFactory)), annotationFactory)
@@ -44,9 +47,12 @@ private class CommentMappingEncoder(
 @OptIn(ExperimentalSerializationApi::class)
 private class CommentMappingCompositeEncoder(
     private val delegate: CompositeEncoder,
+    private val sourceDescriptor: SerialDescriptor,
+    private val mappedDescriptor: SerialDescriptor,
     private val annotationFactory: (List<String>) -> Annotation,
 ) : CompositeEncoder by delegate {
-    private fun SerialDescriptor.mapped(): SerialDescriptor = withConfigComments(annotationFactory)
+    private fun SerialDescriptor.mapped(): SerialDescriptor =
+        if (this === sourceDescriptor) mappedDescriptor else withConfigComments(annotationFactory)
 
     override fun endStructure(descriptor: SerialDescriptor) = delegate.endStructure(descriptor.mapped())
 
@@ -123,7 +129,7 @@ private fun SerialDescriptor.withConfigComments(annotationFactory: (List<String>
     }
 
 private fun SerialDescriptor.containsConfigComment(
-	visited: MutableSet<SerialDescriptor> =
+    visited: MutableSet<SerialDescriptor> =
         Collections.newSetFromMap(IdentityHashMap()),
 ): Boolean {
     if (!visited.add(this)) return false

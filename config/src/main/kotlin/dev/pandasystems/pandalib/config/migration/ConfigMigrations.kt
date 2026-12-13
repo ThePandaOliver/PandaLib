@@ -6,30 +6,24 @@ import kotlinx.serialization.serializer
 sealed interface ConfigMigrationStep {
     val from: Int
     val to: Int
-    val backup: Boolean?
 }
 
 internal class DocumentMigrationStep(
     override val from: Int,
     override val to: Int,
-    override val backup: Boolean?,
     val transform: ConfigMigrationScope.() -> Unit,
 ) : ConfigMigrationStep
 
 internal class TypedMigrationStep<From, To>(
     override val from: Int,
     override val to: Int,
-    override val backup: Boolean?,
     val fromSerializer: KSerializer<From>,
     val toSerializer: KSerializer<To>,
     val transform: (From) -> To,
 ) : ConfigMigrationStep
 
 class ConfigMigrations internal constructor(
-    val targetVersion: Int?,
-    val versionField: String?,
-    val versionComment: String?,
-    val backupByDefault: Boolean,
+    val backupBeforeMigrate: Boolean,
     val downgradePolicy: DowngradePolicy,
     val steps: List<ConfigMigrationStep>,
     val onMigrated: ((ConfigMigrationEvent) -> Unit)?,
@@ -88,11 +82,8 @@ class ConfigMigrations internal constructor(
 
 @ConfigMigrationDsl
 class ConfigMigrationsBuilder(
-    var targetVersion: Int? = null,
-    var backupByDefault: Boolean = true,
+    var backupBeforeMigrate: Boolean = true,
 ) {
-    var versionField: String? = null
-    var versionComment: String? = null
     var downgradePolicy: DowngradePolicy = DowngradePolicy.FAIL
 
     private var onMigratedListener: ((ConfigMigrationEvent) -> Unit)? = null
@@ -106,17 +97,15 @@ class ConfigMigrationsBuilder(
     fun migrate(
         from: Int,
         to: Int,
-        backup: Boolean? = null,
         block: ConfigMigrationScope.() -> Unit,
     ) {
         registerTransition(from, to)
-        steps.add(DocumentMigrationStep(from = from, to = to, backup = backup, transform = block))
+        steps.add(DocumentMigrationStep(from = from, to = to, transform = block))
     }
 
     inline fun <reified From, reified To> migrateTyped(
         from: Int,
         to: Int,
-        backup: Boolean? = null,
         fromSerializer: KSerializer<From> = serializer(),
         toSerializer: KSerializer<To> = serializer(),
         noinline transform: (From) -> To,
@@ -124,7 +113,6 @@ class ConfigMigrationsBuilder(
         addTypedStep(
             from = from,
             to = to,
-            backup = backup,
             fromSerializer = fromSerializer,
             toSerializer = toSerializer,
             transform = transform,
@@ -135,7 +123,6 @@ class ConfigMigrationsBuilder(
     internal fun <From, To> addTypedStep(
         from: Int,
         to: Int,
-        backup: Boolean?,
         fromSerializer: KSerializer<From>,
         toSerializer: KSerializer<To>,
         transform: (From) -> To,
@@ -145,7 +132,6 @@ class ConfigMigrationsBuilder(
             TypedMigrationStep(
                 from = from,
                 to = to,
-                backup = backup,
                 fromSerializer = fromSerializer,
                 toSerializer = toSerializer,
                 transform = transform,
@@ -153,22 +139,12 @@ class ConfigMigrationsBuilder(
         )
     }
 
-    fun build(): ConfigMigrations {
-        versionField?.let { field ->
-            require(field.isNotBlank()) { "Config version field name must not be blank" }
-        }
-        val migrations = ConfigMigrations(
-            targetVersion = targetVersion,
-            versionField = versionField,
-            versionComment = versionComment,
-            backupByDefault = backupByDefault,
-            downgradePolicy = downgradePolicy,
-            steps = steps.toList(),
-            onMigrated = onMigratedListener,
-        )
-        targetVersion?.let(migrations::validateForTarget)
-        return migrations
-    }
+    fun build(): ConfigMigrations = ConfigMigrations(
+        backupBeforeMigrate = backupBeforeMigrate,
+        downgradePolicy = downgradePolicy,
+        steps = steps.toList(),
+        onMigrated = onMigratedListener,
+    )
 
     private fun registerTransition(from: Int, to: Int) {
         require(from >= 0) { "Migration source version must be >= 0, was $from" }
@@ -181,11 +157,7 @@ class ConfigMigrationsBuilder(
 }
 
 fun configMigrations(
-    targetVersion: Int? = null,
-    backupByDefault: Boolean = true,
+    backupBeforeMigrate: Boolean = true,
     block: ConfigMigrationsBuilder.() -> Unit,
 ): ConfigMigrations =
-    ConfigMigrationsBuilder(
-        targetVersion = targetVersion,
-        backupByDefault = backupByDefault,
-    ).apply(block).build()
+    ConfigMigrationsBuilder(backupBeforeMigrate = backupBeforeMigrate).apply(block).build()

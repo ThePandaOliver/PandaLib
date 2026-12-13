@@ -1,69 +1,69 @@
 package dev.pandasystems.pandalib.config.codecs
 
-import dev.eav.tomlkt.Toml
-import dev.eav.tomlkt.TomlArray
-import dev.eav.tomlkt.TomlComment
-import dev.eav.tomlkt.TomlElement
-import dev.eav.tomlkt.TomlLiteral
-import dev.eav.tomlkt.TomlNull
-import dev.eav.tomlkt.TomlTable
-import dev.eav.tomlkt.toBoolean
-import dev.eav.tomlkt.toDouble
-import dev.eav.tomlkt.toLong
-import dev.pandasystems.pandalib.config.document.ConfigArray
-import dev.pandasystems.pandalib.config.document.ConfigBoolean
-import dev.pandasystems.pandalib.config.document.ConfigDouble
-import dev.pandasystems.pandalib.config.document.ConfigLong
-import dev.pandasystems.pandalib.config.document.ConfigNode
-import dev.pandasystems.pandalib.config.document.ConfigNull
-import dev.pandasystems.pandalib.config.document.ConfigObject
-import dev.pandasystems.pandalib.config.document.ConfigString
+import dev.eav.tomlkt.*
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationStrategy
+import kotlinx.serialization.json.*
+import kotlinx.serialization.modules.SerializersModule
 
 class TomlConfigCodec(
     private val toml: Toml = Toml {
         ignoreUnknownKeys = true
     },
-) : DocumentConfigCodec {
+) : ConfigCodec {
     override val formatName: String = "toml"
+    override val supportsComments: Boolean = true
+    override val schemaPlacement: SchemaPlacement = SchemaPlacement.COMMENT_HEADER
+    override val supportsDocumentParsing: Boolean = true
+    override val serializersModule: SerializersModule
+        get() = toml.serializersModule
 
     override fun <T> encode(
         serializer: SerializationStrategy<T>,
         value: T,
-    ): ByteArray =
-        toml.encodeToString(
-            withConfigComments(serializer) { TomlComment(it.joinToString("\n")) },
-            value,
-        ).encodeToByteArray()
+        options: EncodeOptions,
+    ): ByteArray {
+        val targetSerializer = if (options.inlineComments) {
+            withConfigComments(serializer) { TomlComment(it.joinToString("\n")) }
+        } else {
+            serializer
+        }
+        val body = toml.encodeToString(targetSerializer, value)
+        val output = if (options.schemaReference != null) {
+            "#:schema ${options.schemaReference}\n$body"
+        } else {
+            body
+        }
+        return output.encodeToByteArray()
+    }
 
     override fun <T> decode(
         deserializer: DeserializationStrategy<T>,
         bytes: ByteArray,
     ): T = toml.decodeFromString(deserializer, bytes.decodeToString())
 
-    override fun parseDocument(bytes: ByteArray): ConfigObject =
-        toml.parseToTomlTable(bytes.decodeToString()).toConfigObject()
+    override fun parseDocument(bytes: ByteArray): JsonObject =
+        toml.parseToTomlTable(bytes.decodeToString()).toJsonObject()
 }
 
-private fun TomlTable.toConfigObject(): ConfigObject = ConfigObject(
+private fun TomlTable.toJsonObject(): JsonObject = JsonObject(
     entries.associateTo(linkedMapOf()) { (key, value) ->
-        key to value.toConfigNode()
+        key to value.toJsonElement()
     },
 )
 
-private fun TomlElement.toConfigNode(): ConfigNode = when (this) {
-    is TomlTable -> toConfigObject()
-    is TomlArray -> ConfigArray(mapTo(mutableListOf()) { it.toConfigNode() })
-    TomlNull -> ConfigNull
+private fun TomlElement.toJsonElement(): JsonElement = when (this) {
+    is TomlTable -> toJsonObject()
+    is TomlArray -> JsonArray(map { it.toJsonElement() })
+    TomlNull -> JsonNull
     is TomlLiteral -> when (type) {
-        TomlLiteral.Type.Boolean -> ConfigBoolean(toBoolean())
-        TomlLiteral.Type.Integer -> ConfigLong(toLong())
-        TomlLiteral.Type.Float -> ConfigDouble(toDouble())
+        TomlLiteral.Type.Boolean -> JsonPrimitive(toBoolean())
+        TomlLiteral.Type.Integer -> JsonPrimitive(toLong())
+        TomlLiteral.Type.Float -> JsonPrimitive(toDouble())
         TomlLiteral.Type.String,
         TomlLiteral.Type.LocalDateTime,
         TomlLiteral.Type.OffsetDateTime,
         TomlLiteral.Type.LocalDate,
-        TomlLiteral.Type.LocalTime -> ConfigString(content)
+        TomlLiteral.Type.LocalTime -> JsonPrimitive(content)
     }
 }

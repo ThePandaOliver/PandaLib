@@ -1,23 +1,11 @@
 package dev.pandasystems.pandalib.config.codecs
 
-import com.charleskorn.kaml.EmptyYamlDocumentException
-import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.YamlComment
-import com.charleskorn.kaml.YamlConfiguration
-import com.charleskorn.kaml.YamlList
-import com.charleskorn.kaml.YamlMap
-import com.charleskorn.kaml.YamlNode
-import com.charleskorn.kaml.YamlNull
-import com.charleskorn.kaml.YamlScalar
-import com.charleskorn.kaml.YamlTaggedNode
-import dev.pandasystems.pandalib.config.document.ConfigArray
-import dev.pandasystems.pandalib.config.document.ConfigNode
-import dev.pandasystems.pandalib.config.document.ConfigNull
-import dev.pandasystems.pandalib.config.document.ConfigObject
-import dev.pandasystems.pandalib.config.document.ConfigRawScalar
+import com.charleskorn.kaml.*
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerializationStrategy
+import kotlinx.serialization.json.*
+import kotlinx.serialization.modules.SerializersModule
 
 class YamlConfigCodec(
     private val yaml: Yaml = Yaml(
@@ -26,34 +14,49 @@ class YamlConfigCodec(
             encodeDefaults = true,
         ),
     ),
-) : DocumentConfigCodec {
+) : ConfigCodec {
     override val formatName: String = "yaml"
+    override val supportsComments: Boolean = true
+    override val schemaPlacement: SchemaPlacement = SchemaPlacement.COMMENT_HEADER
+    override val supportsDocumentParsing: Boolean = true
+    override val serializersModule: SerializersModule
+        get() = yaml.serializersModule
 
     override fun <T> encode(
         serializer: SerializationStrategy<T>,
         value: T,
-    ): ByteArray =
-        yaml.encodeToString(
-            withConfigComments(serializer) { YamlComment(*it.toTypedArray()) },
-            value,
-        ).encodeToByteArray()
+        options: EncodeOptions,
+    ): ByteArray {
+        val targetSerializer = if (options.inlineComments) {
+            withConfigComments(serializer) { YamlComment(*it.toTypedArray()) }
+        } else {
+            serializer
+        }
+        val body = yaml.encodeToString(targetSerializer, value)
+        val output = if (options.schemaReference != null) {
+	        $$"# yaml-language-server: $schema=$${options.schemaReference}\n$$body"
+        } else {
+            body
+        }
+        return output.encodeToByteArray()
+    }
 
     override fun <T> decode(
         deserializer: DeserializationStrategy<T>,
         bytes: ByteArray,
     ): T = yaml.decodeFromString(deserializer, bytes.decodeToString())
 
-    override fun parseDocument(bytes: ByteArray): ConfigObject {
+    override fun parseDocument(bytes: ByteArray): JsonObject {
         val text = bytes.decodeToString()
-        if (text.isBlank()) return ConfigObject()
+        if (text.isBlank()) return JsonObject(emptyMap())
         val root = try {
             yaml.parseToYamlNode(text)
         } catch (_: EmptyYamlDocumentException) {
-            return ConfigObject()
+            return JsonObject(emptyMap())
         }
         return when (val unwrapped = root.unwrapTags()) {
-            is YamlNull -> ConfigObject()
-            is YamlMap -> unwrapped.toConfigObject()
+            is YamlNull -> JsonObject(emptyMap())
+            is YamlMap -> unwrapped.toJsonObject()
             else -> throw SerializationException("Expected root $formatName document to be a map")
         }
     }
@@ -62,16 +65,21 @@ class YamlConfigCodec(
 private tailrec fun YamlNode.unwrapTags(): YamlNode =
     if (this is YamlTaggedNode) innerNode.unwrapTags() else this
 
-private fun YamlMap.toConfigObject(): ConfigObject = ConfigObject(
+private fun YamlMap.toJsonObject(): JsonObject = JsonObject(
     entries.entries.associateTo(linkedMapOf()) { (key, value) ->
-        key.content to value.toConfigNode()
+        key.content to value.toJsonElement()
     },
 )
 
-private fun YamlNode.toConfigNode(): ConfigNode = when (val node = unwrapTags()) {
-    is YamlNull -> ConfigNull
-    is YamlMap -> node.toConfigObject()
-    is YamlList -> ConfigArray(node.items.mapTo(mutableListOf()) { it.toConfigNode() })
-    is YamlScalar -> ConfigRawScalar(node.content)
+private fun YamlNode.toJsonElement(): JsonElement = when (val node = unwrapTags()) {
+    is YamlNull -> JsonNull
+    is YamlMap -> node.toJsonObject()
+    is YamlList -> JsonArray(node.items.map { it.toJsonElement() })
+    is YamlScalar -> when {
+        node.content == "null" -> JsonPrimitive("null")
+        node.content.equals("true", ignoreCase = true) -> JsonPrimitive(true)
+        node.content.equals("false", ignoreCase = true) -> JsonPrimitive(false)
+        else -> JsonUnquotedLiteral(node.content)
+    }
     is YamlTaggedNode -> error("Unreachable tagged node after unwrapTags")
 }

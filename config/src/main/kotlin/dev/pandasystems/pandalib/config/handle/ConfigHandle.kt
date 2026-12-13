@@ -5,6 +5,8 @@ interface ConfigHandle<T> {
 
     val version: Int?
 
+    val schemaReference: String?
+
     fun reload(): T
 
     fun save()

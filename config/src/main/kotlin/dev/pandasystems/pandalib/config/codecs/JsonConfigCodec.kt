@@ -1,9 +1,11 @@
 package dev.pandasystems.pandalib.config.codecs
 
-import dev.pandasystems.pandalib.config.document.ConfigObject
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.modules.SerializersModule
 
 class JsonConfigCodec(
     private val json: Json = Json {
@@ -12,21 +14,30 @@ class JsonConfigCodec(
         ignoreUnknownKeys = true
         explicitNulls = false
     },
-) : DocumentConfigCodec {
+) : ConfigCodec {
     override val formatName: String = "json"
+    override val schemaPlacement: SchemaPlacement = SchemaPlacement.PROPERTY
+    override val supportsDocumentParsing: Boolean = true
+    override val serializersModule: SerializersModule
+        get() = json.serializersModule
 
     override fun <T> encode(
         serializer: SerializationStrategy<T>,
         value: T,
-    ): ByteArray =
-        json.encodeToString(serializer, value).encodeToByteArray()
+        options: EncodeOptions,
+    ): ByteArray {
+        val targetSerializer = options.schemaReference?.let { ref ->
+            prependHeaderField(serializer, HeaderField.StringField($$"$schema", ref))
+        } ?: serializer
+        return json.encodeToString(targetSerializer, value).encodeToByteArray()
+    }
 
     override fun <T> decode(
         deserializer: DeserializationStrategy<T>,
         bytes: ByteArray,
-    ): T =
-        json.decodeFromString(deserializer, bytes.decodeToString())
+    ): T = json.decodeFromString(deserializer, bytes.decodeToString())
 
-    override fun parseDocument(bytes: ByteArray): ConfigObject =
-        json.parseToJsonElement(bytes.decodeToString()).toRootConfigObject(formatName)
+    override fun parseDocument(bytes: ByteArray): JsonObject =
+        json.parseToJsonElement(bytes.decodeToString()) as? JsonObject
+            ?: throw SerializationException("Expected root $formatName document to be an object")
 }

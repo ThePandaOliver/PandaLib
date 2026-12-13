@@ -1,124 +1,77 @@
 package dev.pandasystems.pandalib.config.codecs
 
-import dev.pandasystems.pandalib.config.document.ConfigArray
-import dev.pandasystems.pandalib.config.document.ConfigBoolean
-import dev.pandasystems.pandalib.config.document.ConfigDouble
-import dev.pandasystems.pandalib.config.document.ConfigLong
-import dev.pandasystems.pandalib.config.document.ConfigNode
-import dev.pandasystems.pandalib.config.document.ConfigNull
-import dev.pandasystems.pandalib.config.document.ConfigObject
-import dev.pandasystems.pandalib.config.document.ConfigString
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.*
 import java.math.BigInteger
 
-internal object Json5DocumentParser {
-    fun parse(input: String): ConfigNode = ParserState(input).parseDocument()
+internal object Json5Parser {
+    fun parse(input: String): JsonElement = ParserState(input).parseDocument()
 
-    fun parseObject(input: String): ConfigObject =
-        parse(input) as? ConfigObject
+    fun parseObject(input: String): JsonObject =
+        parse(input) as? JsonObject
             ?: throw SerializationException("Expected root json5 document to be an object")
 
     private class ParserState(private val input: String) {
         private var pos = 0
 
-        fun parseDocument(): ConfigNode {
+        fun parseDocument(): JsonElement {
             skipWhitespaceAndComments()
-            if (isEof()) {
-                throw error("Empty JSON5 document")
-            }
+            if (isEof()) throw error("Empty JSON5 document")
             val value = parseValue()
             skipWhitespaceAndComments()
-            if (!isEof()) {
-                throw error("Unexpected trailing character '${peek()}'")
-            }
+            if (!isEof()) throw error("Unexpected trailing character '${peek()}'")
             return value
         }
 
-        private fun parseValue(): ConfigNode {
+        private fun parseValue(): JsonElement {
             skipWhitespaceAndComments()
-            if (isEof()) {
-                throw error("Unexpected end of input while expecting a value")
-            }
+            if (isEof()) throw error("Unexpected end of input while expecting a value")
             return when (val ch = peek()) {
                 '{' -> parseObjectNode()
                 '[' -> parseArrayNode()
-                '"', '\'' -> ConfigString(parseQuotedString())
+                '"', '\'' -> JsonPrimitive(parseQuotedString())
                 '+', '-', '.', in '0'..'9' -> parseNumber()
                 'I', 'N' -> parseSpecialNumber(negative = false)
-                't' -> {
-                    expectKeyword("true")
-                    ConfigBoolean(true)
-                }
-                'f' -> {
-                    expectKeyword("false")
-                    ConfigBoolean(false)
-                }
-                'n' -> {
-                    expectKeyword("null")
-                    ConfigNull
-                }
+                't' -> expectKeyword("true").let { JsonPrimitive(true) }
+                'f' -> expectKeyword("false").let { JsonPrimitive(false) }
+                'n' -> expectKeyword("null").let { JsonNull }
                 else -> throw error("Unexpected character '$ch' while parsing JSON5 value")
             }
         }
 
-        private fun parseObjectNode(): ConfigObject {
+        private fun parseObjectNode(): JsonObject {
             expectChar('{')
-            val entries = linkedMapOf<String, ConfigNode>()
-            skipWhitespaceAndComments()
-            if (tryConsume('}')) {
-                return ConfigObject(entries)
-            }
-
+            val entries = linkedMapOf<String, JsonElement>()
             while (true) {
                 skipWhitespaceAndComments()
-                if (tryConsume('}')) {
-                    return ConfigObject(entries)
-                }
+                if (tryConsume('}')) return JsonObject(entries)
                 val key = parseObjectKey()
                 skipWhitespaceAndComments()
                 expectChar(':')
-                val value = parseValue()
-                entries[key] = value
+                entries[key] = parseValue()
                 skipWhitespaceAndComments()
-                if (tryConsume(',')) {
-                    continue
-                }
-                if (tryConsume('}')) {
-                    return ConfigObject(entries)
-                }
+                if (tryConsume(',')) continue
+                if (tryConsume('}')) return JsonObject(entries)
                 throw error("Expected ',' or '}' in object")
             }
         }
 
-        private fun parseArrayNode(): ConfigArray {
+        private fun parseArrayNode(): JsonArray {
             expectChar('[')
-            val elements = mutableListOf<ConfigNode>()
-            skipWhitespaceAndComments()
-            if (tryConsume(']')) {
-                return ConfigArray(elements)
-            }
-
+            val elements = mutableListOf<JsonElement>()
             while (true) {
                 skipWhitespaceAndComments()
-                if (tryConsume(']')) {
-                    return ConfigArray(elements)
-                }
+                if (tryConsume(']')) return JsonArray(elements)
                 elements.add(parseValue())
                 skipWhitespaceAndComments()
-                if (tryConsume(',')) {
-                    continue
-                }
-                if (tryConsume(']')) {
-                    return ConfigArray(elements)
-                }
+                if (tryConsume(',')) continue
+                if (tryConsume(']')) return JsonArray(elements)
                 throw error("Expected ',' or ']' in array")
             }
         }
 
         private fun parseObjectKey(): String {
-            if (isEof()) {
-                throw error("Unexpected end of input while expecting object key")
-            }
+            if (isEof()) throw error("Unexpected end of input while expecting object key")
             return when (peek()) {
                 '"', '\'' -> parseQuotedString()
                 else -> parseIdentifierName()
@@ -127,33 +80,19 @@ internal object Json5DocumentParser {
 
         private fun parseIdentifierName(): String {
             val builder = StringBuilder()
-            val first = readIdentifierChar(isStart = true)
+            val first = nextIdentifierCharOrNull() ?: throw error("Expected identifier character")
+            if (!isIdentifierStart(first)) throw error("Invalid identifier character '$first'")
             builder.append(first)
             while (!isEof()) {
                 val checkpoint = pos
-                val next = tryReadIdentifierPart()
-                if (next == null) {
+                val next = nextIdentifierCharOrNull() ?: break
+                if (!isIdentifierPart(next)) {
                     pos = checkpoint
                     break
                 }
                 builder.append(next)
             }
             return builder.toString()
-        }
-
-        private fun readIdentifierChar(isStart: Boolean): Char {
-            val ch = nextIdentifierCharOrNull()
-                ?: throw error("Expected identifier character")
-            val valid = if (isStart) isIdentifierStart(ch) else isIdentifierPart(ch)
-            if (!valid) {
-                throw error("Invalid identifier character '$ch'")
-            }
-            return ch
-        }
-
-        private fun tryReadIdentifierPart(): Char? {
-            val ch = nextIdentifierCharOrNull() ?: return null
-            return ch.takeIf(::isIdentifierPart)
         }
 
         private fun nextIdentifierCharOrNull(): Char? {
@@ -174,9 +113,7 @@ internal object Json5DocumentParser {
             val quote = consume()
             val builder = StringBuilder()
             while (true) {
-                if (isEof()) {
-                    throw error("Unterminated string literal")
-                }
+                if (isEof()) throw error("Unterminated string literal")
                 when (val ch = consume()) {
                     quote -> return builder.toString()
                     '\n', '\r' -> throw error("Unescaped line terminator inside string literal")
@@ -187,9 +124,7 @@ internal object Json5DocumentParser {
         }
 
         private fun appendEscapeSequence(builder: StringBuilder) {
-            if (isEof()) {
-                throw error("Unterminated escape sequence")
-            }
+            if (isEof()) throw error("Unterminated escape sequence")
             when (val escaped = consume()) {
                 '\'' -> builder.append('\'')
                 '"' -> builder.append('"')
@@ -210,11 +145,7 @@ internal object Json5DocumentParser {
                 'x' -> builder.append(readHexCodeUnit(2).toChar())
                 'u' -> builder.append(readHexCodeUnit(4).toChar())
                 '\n', '\u2028', '\u2029' -> Unit
-                '\r' -> {
-                    if (!isEof() && peek() == '\n') {
-                        pos++
-                    }
-                }
+                '\r' -> if (!isEof() && peek() == '\n') pos++
                 else -> builder.append(escaped)
             }
         }
@@ -222,20 +153,16 @@ internal object Json5DocumentParser {
         private fun readHexCodeUnit(digits: Int): Int {
             var value = 0
             repeat(digits) {
-                if (isEof()) {
-                    throw error("Incomplete hex escape sequence")
-                }
+                if (isEof()) throw error("Incomplete hex escape sequence")
                 val ch = consume()
                 val hex = Character.digit(ch, 16)
-                if (hex < 0) {
-                    throw error("Invalid hex digit '$ch' in escape sequence")
-                }
+                if (hex < 0) throw error("Invalid hex digit '$ch' in escape sequence")
                 value = (value shl 4) or hex
             }
             return value
         }
 
-        private fun parseNumber(): ConfigNode {
+        private fun parseNumber(): JsonPrimitive {
             val start = pos
             var negative = false
             if (peek() == '-') {
@@ -245,114 +172,85 @@ internal object Json5DocumentParser {
                 pos++
             }
 
-            if (isEof()) {
-                throw error("Unexpected end of input after sign")
-            }
-
+            if (isEof()) throw error("Unexpected end of input after sign")
             val next = peek()
-            if (next == 'I' || next == 'N') {
-                return parseSpecialNumber(negative)
-            }
+            if (next == 'I' || next == 'N') return parseSpecialNumber(negative)
 
             if (next == '0' && pos + 1 < input.length && (input[pos + 1] == 'x' || input[pos + 1] == 'X')) {
                 pos += 2
                 val hexStart = pos
-                while (!isEof() && isHexDigit(peek())) {
-                    pos++
-                }
-                if (pos == hexStart) {
-                    throw error("Expected hexadecimal digits after 0x")
-                }
+                while (!isEof() && isHexDigit(peek())) pos++
+                if (pos == hexStart) throw error("Expected hexadecimal digits after 0x")
                 ensureLiteralBoundary()
-                val digits = input.substring(hexStart, pos)
-                val magnitude = BigInteger(digits, 16)
+                val magnitude = BigInteger(input.substring(hexStart, pos), 16)
                 val signed = if (negative) magnitude.negate() else magnitude
-                return if (signed >= BigInteger.valueOf(Long.MIN_VALUE) &&
-                    signed <= BigInteger.valueOf(Long.MAX_VALUE)
-                ) {
-                    ConfigLong(signed.toLong())
+                return if (signed >= BigInteger.valueOf(Long.MIN_VALUE) && signed <= BigInteger.valueOf(Long.MAX_VALUE)) {
+                    JsonPrimitive(signed.toLong())
                 } else {
-                    ConfigDouble(signed.toDouble())
+                    JsonUnquotedLiteral(signed.toString())
                 }
             }
 
             var hasDecimalOrExponent = false
-            if (peek() == '.') {
-                hasDecimalOrExponent = true
-                pos++
-                val fracStart = pos
-                while (!isEof() && peek() in '0'..'9') {
-                    pos++
-                }
-                if (pos == fracStart) {
-                    throw error("Expected digits after leading decimal point")
-                }
-            } else if (peek() == '0') {
-                pos++
-                if (!isEof() && peek() in '0'..'9') {
-                    throw error("Leading zeros are not permitted in JSON5 numbers")
-                }
-                if (tryConsume('.')) {
+            when {
+                peek() == '.' -> {
                     hasDecimalOrExponent = true
-                    while (!isEof() && peek() in '0'..'9') {
-                        pos++
+                    pos++
+                    val fracStart = pos
+                    while (!isEof() && peek() in '0'..'9') pos++
+                    if (pos == fracStart) throw error("Expected digits after leading decimal point")
+                }
+                peek() == '0' -> {
+                    pos++
+                    if (!isEof() && peek() in '0'..'9') throw error("Leading zeros are not permitted in JSON5 numbers")
+                    if (tryConsume('.')) {
+                        hasDecimalOrExponent = true
+                        while (!isEof() && peek() in '0'..'9') pos++
                     }
                 }
-            } else if (peek() in '1'..'9') {
-                while (!isEof() && peek() in '0'..'9') {
-                    pos++
-                }
-                if (tryConsume('.')) {
-                    hasDecimalOrExponent = true
-                    while (!isEof() && peek() in '0'..'9') {
-                        pos++
+                peek() in '1'..'9' -> {
+                    while (!isEof() && peek() in '0'..'9') pos++
+                    if (tryConsume('.')) {
+                        hasDecimalOrExponent = true
+                        while (!isEof() && peek() in '0'..'9') pos++
                     }
                 }
-            } else {
-                throw error("Unexpected character '${peek()}' in number")
+                else -> throw error("Unexpected character '${peek()}' in number")
             }
 
             if (!isEof() && (peek() == 'e' || peek() == 'E')) {
                 hasDecimalOrExponent = true
                 pos++
-                if (!isEof() && (peek() == '+' || peek() == '-')) {
-                    pos++
-                }
+                if (!isEof() && (peek() == '+' || peek() == '-')) pos++
                 val expStart = pos
-                while (!isEof() && peek() in '0'..'9') {
-                    pos++
-                }
-                if (pos == expStart) {
-                    throw error("Expected digits in number exponent")
-                }
+                while (!isEof() && peek() in '0'..'9') pos++
+                if (pos == expStart) throw error("Expected digits in number exponent")
             }
 
             ensureLiteralBoundary()
             val raw = input.substring(start, pos)
             if (!hasDecimalOrExponent) {
-                raw.toLongOrNull()?.let { return ConfigLong(it) }
+                raw.toLongOrNull()?.let { return JsonPrimitive(it) }
+                raw.toBigIntegerOrNull()?.let { return JsonUnquotedLiteral(it.toString()) }
             }
-            val parsedDouble = raw.toDoubleOrNull()
-                ?: throw error("Invalid numeric literal '$raw'")
-            return ConfigDouble(parsedDouble)
+            val parsedDouble = raw.toDoubleOrNull() ?: throw error("Invalid numeric literal '$raw'")
+            return JsonPrimitive(parsedDouble)
         }
 
-        private fun parseSpecialNumber(negative: Boolean): ConfigNode = when (peek()) {
+        private fun parseSpecialNumber(negative: Boolean): JsonPrimitive = when (peek()) {
             'I' -> {
                 expectKeyword("Infinity")
-                ConfigDouble(if (negative) Double.NEGATIVE_INFINITY else Double.POSITIVE_INFINITY)
+                JsonPrimitive(if (negative) Double.NEGATIVE_INFINITY else Double.POSITIVE_INFINITY)
             }
             'N' -> {
                 expectKeyword("NaN")
-                ConfigDouble(Double.NaN)
+                JsonPrimitive(Double.NaN)
             }
             else -> throw error("Unexpected character '${peek()}' while parsing number")
         }
 
         private fun expectKeyword(keyword: String) {
-            if (!input.startsWith(keyword, startIndex = pos)) {
-                throw error("Expected '$keyword'")
-            }
+            if (!input.startsWith(keyword, startIndex = pos)) throw error("Expected '$keyword'")
             pos += keyword.length
             ensureLiteralBoundary()
         }
@@ -374,17 +272,13 @@ internal object Json5DocumentParser {
                     when (input[pos + 1]) {
                         '/' -> {
                             pos += 2
-                            while (!isEof() && !isLineTerminator(peek())) {
-                                pos++
-                            }
+                            while (!isEof() && !isLineTerminator(peek())) pos++
                             continue
                         }
                         '*' -> {
                             pos += 2
                             val endIndex = input.indexOf("*/", startIndex = pos)
-                            if (endIndex < 0) {
-                                throw error("Unterminated block comment")
-                            }
+                            if (endIndex < 0) throw error("Unterminated block comment")
                             pos = endIndex + 2
                             continue
                         }
@@ -395,9 +289,7 @@ internal object Json5DocumentParser {
         }
 
         private fun isEof(): Boolean = pos >= input.length
-
         private fun peek(): Char = input[pos]
-
         private fun consume(): Char = input[pos++]
 
         private fun tryConsume(expected: Char): Boolean {

@@ -20,20 +20,47 @@ class FileConfigStore(
     override fun read(): ByteArray = path.readBytes()
 
     override fun writeAtomically(content: ByteArray) {
+        writeAtomicallyTo(path, content)
+    }
+
+    override fun backup(label: String, content: ByteArray) {
+        require(label.isNotBlank()) { "Backup label must not be blank" }
         val directory = path.parent
             ?: throw IOException("Config path must have a parent directory: $path")
+
+        Files.createDirectories(directory)
+        val backupPath = resolveBackupPath(directory, label)
+        writeAtomicallyTo(backupPath, content)
+    }
+
+    private fun resolveBackupPath(directory: Path, label: String): Path {
+        val sanitized = label.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val primary = directory.resolve("${path.fileName}.$sanitized.bak")
+        if (!primary.exists()) return primary
+
+        var index = 1
+        while (true) {
+            val candidate = directory.resolve("${path.fileName}.$sanitized.$index.bak")
+            if (!candidate.exists()) return candidate
+            index++
+        }
+    }
+
+    private fun writeAtomicallyTo(targetPath: Path, content: ByteArray) {
+        val directory = targetPath.parent
+            ?: throw IOException("Config path must have a parent directory: $targetPath")
 
         Files.createDirectories(directory)
 
         val temporaryPath = Files.createTempFile(
             directory,
-            "${path.fileName}.",
+            "${targetPath.fileName}.",
             ".tmp",
         )
 
         try {
             writeAndSync(temporaryPath, content)
-            replaceTarget(temporaryPath)
+            replaceTarget(temporaryPath, targetPath)
         } finally {
             temporaryPath.deleteIfExists()
         }
@@ -56,18 +83,18 @@ class FileConfigStore(
         }
     }
 
-    private fun replaceTarget(temporaryPath: Path) {
+    private fun replaceTarget(temporaryPath: Path, targetPath: Path) {
         try {
             Files.move(
                 temporaryPath,
-                path,
+                targetPath,
                 StandardCopyOption.ATOMIC_MOVE,
                 StandardCopyOption.REPLACE_EXISTING,
             )
         } catch (_: AtomicMoveNotSupportedException) {
             Files.move(
                 temporaryPath,
-                path,
+                targetPath,
                 StandardCopyOption.REPLACE_EXISTING,
             )
         }

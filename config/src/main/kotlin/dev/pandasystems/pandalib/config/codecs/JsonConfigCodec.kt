@@ -1,5 +1,6 @@
 package dev.pandasystems.pandalib.config.codecs
 
+import dev.pandasystems.pandalib.config.document.ConfigObject
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.Json
@@ -11,7 +12,7 @@ class JsonConfigCodec(
         ignoreUnknownKeys = true
         explicitNulls = false
     },
-) : ConfigCodec {
+) : DocumentConfigCodec {
     override val formatName: String = "json"
 
     override fun <T> encode(
@@ -25,4 +26,7 @@ class JsonConfigCodec(
         bytes: ByteArray,
     ): T =
         json.decodeFromString(deserializer, bytes.decodeToString())
+
+    override fun parseDocument(bytes: ByteArray): ConfigObject =
+        json.parseToJsonElement(bytes.decodeToString()).toRootConfigObject(formatName)
 }

@@ -30,52 +30,26 @@ class FileConfigStore(
         writeBackupFile(path.fileName.toString(), label, content)
     }
 
-    override fun resolveSchemaReference(directory: String, fileName: String?): String =
-        formatRelativeSchemaReference(path.fileName.toString(), directory, fileName)
-
-    override fun resolveSchemaId(directory: String, fileName: String?): String =
-        resolveSchemaPath(directory, fileName).toAbsolutePath().normalize().toString()
-
-    override fun readSchema(directory: String, fileName: String?): ByteArray? =
-        resolveSchemaPath(directory, fileName).takeIf { it.exists() }?.readBytes()
-
-    override fun writeSchema(directory: String, fileName: String?, content: ByteArray) {
-        val target = resolveSchemaPath(directory, fileName)
-        if (target.exists() && target.readBytes().contentEquals(content)) {
-            return
-        }
-        writeAtomicallyTo(target, content)
-    }
-
-    override fun backupSchema(directory: String, fileName: String?, label: String, content: ByteArray) {
-        val resolvedName = resolveSchemaFileName(path.fileName.toString(), fileName)
-        writeBackupFile(resolvedName, label, content)
-    }
-
-    override fun deleteSchema(directory: String, fileName: String?) {
-        resolveSchemaPath(directory, fileName).deleteIfExists()
-    }
-
     private fun resolveParentDirectory(): Path =
         path.toAbsolutePath().parent
             ?: throw IOException("Config path must have a parent directory: $path")
 
     private fun resolveBackupDirectory(): Path {
         val parent = resolveParentDirectory()
-        val cleanBackupDir = normalizeSchemaDirectory(backupDirectory)
-        return if (cleanBackupDir.isEmpty() || cleanBackupDir == ".") {
+        val cleanDir = normalizeDirectory(backupDirectory)
+        return if (cleanDir.isEmpty() || cleanDir == ".") {
             parent
         } else {
-            parent.resolve(cleanBackupDir).normalize()
+            parent.resolve(cleanDir).normalize()
         }
     }
 
-    private fun resolveSchemaPath(directory: String, fileName: String?): Path {
-        val parent = resolveParentDirectory()
-        val cleanDir = normalizeSchemaDirectory(directory)
-        val resolvedName = resolveSchemaFileName(path.fileName.toString(), fileName)
-        val schemaDir = if (cleanDir.isEmpty() || cleanDir == ".") parent else parent.resolve(cleanDir)
-        return schemaDir.resolve(resolvedName).normalize()
+    private fun normalizeDirectory(directory: String): String {
+        var clean = directory.replace('\\', '/').trim()
+        while (clean.startsWith("./")) {
+            clean = clean.removePrefix("./")
+        }
+        return clean.trim('/')
     }
 
     private fun writeBackupFile(targetFileName: String, label: String, content: ByteArray) {

@@ -4,7 +4,6 @@ import dev.pandasystems.pandalib.config.ConfigEngine
 import dev.pandasystems.pandalib.config.codecs.*
 import dev.pandasystems.pandalib.config.configSpec
 import dev.pandasystems.pandalib.config.legacyConfigSpec
-import dev.pandasystems.pandalib.config.schema.CommentMode
 import dev.pandasystems.pandalib.config.store.FileConfigStore
 import dev.pandasystems.pandalib.config.store.InMemoryConfigStore
 import kotlinx.serialization.DeserializationStrategy
@@ -28,7 +27,7 @@ private data class V1SimpleConfig(
 )
 
 @Serializable
-@ConfigVersion(value = 2, field = "schemaVersion", comment = "Custom version notice")
+@ConfigVersion(value = 2, field = "schemaVersion")
 private data class CustomVersionFieldConfig(
     val enabled: Boolean = true,
 )
@@ -47,14 +46,12 @@ private data class ExplicitZeroConfig(
 
 @Serializable
 private data class NestedSection(
-    @ConfigComment("Nested threshold value")
     val threshold: Double = 0.5,
 )
 
 @Serializable
 @ConfigVersion(2)
 private data class TreeTargetConfig(
-    @ConfigComment("Display title")
     val title: String = "default",
     val maxLimit: Int = 10,
     val nested: NestedSection = NestedSection(),
@@ -140,7 +137,6 @@ class ConfigMigrationTest {
     private val allCodecs: List<ConfigCodec> = listOf(
         JsonConfigCodec(),
         JsoncConfigCodec(),
-        Json5ConfigCodec(),
         TomlConfigCodec(),
         YamlConfigCodec(),
     )
@@ -167,15 +163,6 @@ class ConfigMigrationTest {
                   "obsolete": true,
                   "tags": ["a"],
                   "nested": { "threshold": 0.75, },
-                }
-            """.trimIndent(),
-            "json5" to """
-                {
-                  legacy_title: 'World',
-                  legacy_limit: 25,
-                  obsolete: true,
-                  tags: ['a',],
-                  nested: { threshold: .75, },
                 }
             """.trimIndent(),
             "toml" to """
@@ -237,14 +224,13 @@ class ConfigMigrationTest {
             assertEquals(1, store.backups.size, codec.formatName)
             assertEquals("v0", store.backups.single().first, codec.formatName)
             assertEquals(listOf(ConfigMigrationEvent(0, 2, listOf(0 to 1, 1 to 2), true)), events)
-            assertTrue(store.read().decodeToString().contains("./.schemas/app.schema.json"), codec.formatName)
 
             val reloaded = ConfigEngine.load(spec)
             assertEquals(handle.value, reloaded.value, codec.formatName)
             assertEquals(1, store.writeCount, codec.formatName)
         }
 
-        // Verify TOML version before tables, custom @ConfigVersion field/comment, and explicit version=0
+        // Verify TOML version before tables, custom @ConfigVersion field, and explicit version=0
         val tomlStore = FileConfigStore(tempDir.resolve("ordered.toml"))
         ConfigEngine.load(tomlStore, ::TreeTargetConfig, codec = TomlConfigCodec())
         val tomlText = tempDir.resolve("ordered.toml").readText()
@@ -255,10 +241,8 @@ class ConfigMigrationTest {
             customStore,
             { CustomVersionFieldConfig(enabled = false) },
             codec = TomlConfigCodec(),
-            comments = CommentMode.INLINE_ONLY,
         )
         assertEquals(2, TomlConfigCodec().parseDocument(customStore.read())["schemaVersion"]?.jsonPrimitive?.int)
-        assertTrue(customStore.read().decodeToString().contains("Custom version notice"))
 
         val zeroStore = InMemoryConfigStore("""{"configVersion":null,"greeting":"from-null"}""".encodeToByteArray())
         val zeroHandle = ConfigEngine.load(zeroStore, ::ExplicitZeroConfig)
@@ -267,9 +251,8 @@ class ConfigMigrationTest {
     }
 
     @Test
-    fun `typed rename, format switch, multi-generation chain, and cleanup archive old files and schemas`() {
+    fun `typed rename, format switch, multi-generation chain, and cleanup archive old files`() {
         val v0Path = tempDir.resolve("legacy-v0.json")
-        val v0SchemaPath = tempDir.resolve(".schemas/legacy-v0.schema.json")
         val v1Path = tempDir.resolve("legacy-v1.jsonc")
         val v2Path = tempDir.resolve("modern.toml")
         val backupDir = tempDir.resolve(".backups")
@@ -278,10 +261,9 @@ class ConfigMigrationTest {
         val v1Store = FileConfigStore(v1Path)
         val v2Store = FileConfigStore(v2Path)
 
-        // Seed v0 file and its companion schema file on disk
+        // Seed v0 file on disk
         val initialV0Bytes = """{"old_host":"play.old.net","serverPort":19132}""".encodeToByteArray()
         v0Store.writeAtomically(initialV0Bytes)
-        v0Store.writeSchema(".schemas", null, """{"title":"LegacyV0"}""".encodeToByteArray())
 
         val legacyV0WithDsl = legacyConfigSpec<LegacyV0Config>(v0Store, codec = JsonConfigCodec(), version = 1) {
             migrate(0, 1) { rename("old_host", "serverHost") }
@@ -299,12 +281,9 @@ class ConfigMigrationTest {
 
         assertEquals(ModernV2Config(address = "play.old.net:19132"), handle.value)
         assertTrue(v2Path.exists())
-        assertTrue(tempDir.resolve(".schemas/modern.schema.json").exists())
         assertFalse(v0Path.exists())
-        assertFalse(v0SchemaPath.exists())
         assertFalse(v1Path.exists())
         assertContentEquals(initialV0Bytes, backupDir.resolve("legacy-v0.json.v0.bak").readBytes())
-        assertEquals("""{"title":"LegacyV0"}""", backupDir.resolve("legacy-v0.schema.json.v0.bak").readText())
         assertEquals(
             listOf(ConfigMigrationEvent(0, 2, listOf(0 to 1, 1 to 1, 1 to 2), true)),
             events,
@@ -317,11 +296,10 @@ class ConfigMigrationTest {
     }
 
     @Test
-    fun `same-store typed upgrade and pure identity rename work without deleting active store or schema`() {
+    fun `same-store typed upgrade and pure identity rename work without deleting active store`() {
         val samePath = tempDir.resolve("mymod.json")
         val sameStore = FileConfigStore(samePath)
         sameStore.writeAtomically("""{"serverHost":"same.local","serverPort":25577}""".encodeToByteArray())
-        sameStore.writeSchema(".schemas", null, """{"title":"Existing"}""".encodeToByteArray())
 
         val oldSameSpec = legacyConfigSpec<LegacyV0Config>(sameStore)
         val newSameSpec = configSpec(sameStore, ::ModernV2Config) {
@@ -331,7 +309,6 @@ class ConfigMigrationTest {
         val sameHandle = ConfigEngine.load(newSameSpec)
         assertEquals("same.local:25577", sameHandle.value.address)
         assertTrue(samePath.exists())
-        assertTrue(tempDir.resolve(".schemas/mymod.schema.json").exists())
         assertTrue(tempDir.resolve(".backups/mymod.json.v0.bak").exists())
 
         // Identity rename overload: from(ancestor) without transform lambda
@@ -457,8 +434,6 @@ class ConfigMigrationTest {
         assertEquals(SplitClientConfig(1.25, true), loaded[clientSpec].value)
         assertFalse(unifiedStore.exists())
         assertEquals(1, unifiedStore.backups.size)
-        assertEquals(1, unifiedStore.schemaBackups.size)
-        assertEquals(1, unifiedStore.schemaDeleteCount)
 
         // Same-filename split: mymod.json (v1) -> mymod.json (v2 common) + mymod-client.json (v1 client)
         val sharedPath = tempDir.resolve("mymod.json")
@@ -480,13 +455,12 @@ class ConfigMigrationTest {
         assertEquals(SplitClientConfig(2.0, true), sameLoaded[sameClient].value)
         assertTrue(sharedPath.exists())
         assertTrue(clientPath.exists())
-        assertTrue(tempDir.resolve(".schemas/mymod.schema.json").exists())
         assertTrue(tempDir.resolve(".backups/mymod.json.v1.bak").exists())
     }
 
     @Test
     fun `downgrade policies handle newer config versions cleanly`() {
-        val futureJson = """{"${'$'}schema":"./s.json","configVersion":5,"host":"future.local","port":9999}""".encodeToByteArray()
+        val futureJson = """{"configVersion":5,"host":"future.local","port":9999}""".encodeToByteArray()
 
         val failStore = InMemoryConfigStore(futureJson)
         val downgradeEx = assertFailsWith<ConfigDowngradeException> {
@@ -582,7 +556,7 @@ class ConfigMigrationTest {
         assertFailsWith<UnsupportedOperationException> {
             val nonDocCodec = object : ConfigCodec {
                 override val formatName: String = "custom"
-                override fun <T> encode(serializer: SerializationStrategy<T>, value: T, options: EncodeOptions) =
+                override fun <T> encode(serializer: SerializationStrategy<T>, value: T) =
                     ByteArray(0)
                 override fun <T> decode(deserializer: DeserializationStrategy<T>, bytes: ByteArray): T =
                     error("unused")

@@ -2,7 +2,6 @@ package dev.pandasystems.pandalib.config
 
 import dev.pandasystems.pandalib.config.codecs.JsonConfigCodec
 import dev.pandasystems.pandalib.config.codecs.TomlConfigCodec
-import dev.pandasystems.pandalib.config.schema.ConfigSchema
 import dev.pandasystems.pandalib.config.store.FileConfigStore
 import dev.pandasystems.pandalib.config.store.InMemoryConfigStore
 import kotlinx.serialization.Serializable
@@ -38,22 +37,18 @@ class ConfigEngineTest {
     }
 
     @Test
-    fun `load creates default with companion schema and does not rewrite existing store`() {
+    fun `load creates default and does not rewrite existing store`() {
         val store = InMemoryConfigStore(name = "mymod.json")
 
         val handle = ConfigEngine.load(store, ::SampleConfig)
 
         assertEquals(SampleConfig(), handle.value)
-        assertEquals("./.schemas/mymod.schema.json", handle.schemaReference)
         assertTrue(store.exists())
         assertEquals(1, store.writeCount)
-        assertEquals(1, store.schemaWriteCount)
-        assertNotNull(store.schemaContent)
 
         val reloaded = ConfigEngine.load(store, ::SampleConfig)
         assertEquals(handle.value, reloaded.value)
         assertEquals(1, store.writeCount)
-        assertEquals(1, store.schemaWriteCount)
     }
 
     @Test
@@ -64,7 +59,6 @@ class ConfigEngineTest {
             store = store,
             default = ::SampleConfig,
             codec = codec,
-            schema = ConfigSchema.Disabled,
         )
 
         handle.update { it.copy(count = 5) }
@@ -82,7 +76,7 @@ class ConfigEngineTest {
     }
 
     @Test
-    fun `FileConfigStore writes atomically, backs up into dot-backups, deletes, and manages schemas`() {
+    fun `FileConfigStore writes atomically, backs up into dot-backups, and deletes`() {
         val nestedPath = tempDir.resolve("nested/deeper/config.json")
         val store = FileConfigStore(nestedPath)
 
@@ -103,21 +97,12 @@ class ConfigEngineTest {
         assertEquals("b2", backupDir.resolve("config.json.v0.1.bak").readText())
         assertEquals("b3", backupDir.resolve("config.json.v0.2.bak").readText())
 
-        store.writeSchema(".schemas", null, """{"type":"object"}""".encodeToByteArray())
-        val schemaBytes = store.readSchema(".schemas", null)
-        assertNotNull(schemaBytes)
-        store.backupSchema(".schemas", null, "v0", schemaBytes)
-        assertTrue(backupDir.resolve("config.schema.json.v0.bak").exists())
-
-        store.deleteSchema(".schemas", null)
-        assertNull(store.readSchema(".schemas", null))
-
         store.delete()
         assertFalse(store.exists())
     }
 
     @Test
-    fun `FileConfigStore integration persists config and local schema across handles`() {
+    fun `FileConfigStore integration persists config across handles`() {
         val path = tempDir.resolve("mymod.json")
         val store = FileConfigStore(path)
 
@@ -125,9 +110,7 @@ class ConfigEngineTest {
         first.update { it.copy(name = "persisted", count = 42) }
         first.save()
 
-        val schemaPath = tempDir.resolve(".schemas/mymod.schema.json")
         assertTrue(path.exists())
-        assertTrue(schemaPath.exists())
 
         val second = ConfigEngine.load(FileConfigStore(path), ::SampleConfig)
         assertEquals(SampleConfig(name = "persisted", count = 42), second.value)

@@ -1,7 +1,5 @@
 package dev.pandasystems.pandalib.config.codecs
 
-import io.github.xn32.json5k.Json5
-import io.github.xn32.json5k.SerialComment
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerializationStrategy
@@ -18,16 +16,8 @@ class JsoncConfigCodec(
         allowComments = true
         allowTrailingComma = true
     },
-    private val json5: Json5 = Json5 {
-        prettyPrint = true
-        quoteMemberNames = true
-        useSingleQuotes = false
-        encodeDefaults = true
-    },
 ) : ConfigCodec {
     override val formatName: String = "jsonc"
-    override val supportsComments: Boolean = true
-    override val schemaPlacement: SchemaPlacement = SchemaPlacement.PROPERTY
     override val supportsDocumentParsing: Boolean = true
     override val serializersModule: SerializersModule
         get() = json.serializersModule
@@ -35,16 +25,7 @@ class JsoncConfigCodec(
     override fun <T> encode(
         serializer: SerializationStrategy<T>,
         value: T,
-        options: EncodeOptions,
-    ): ByteArray {
-        var targetSerializer = options.schemaReference?.let { ref ->
-            prependHeaderField(serializer, HeaderField.StringField($$"$schema", ref))
-        } ?: serializer
-        if (options.inlineComments) {
-            targetSerializer = withConfigComments(targetSerializer) { SerialComment(it.joinToString("\n")) }
-        }
-        return json5.encodeToString(targetSerializer, value).encodeToByteArray()
-    }
+    ): ByteArray = json.encodeToString(serializer, value).encodeToByteArray()
 
     override fun <T> decode(
         deserializer: DeserializationStrategy<T>,

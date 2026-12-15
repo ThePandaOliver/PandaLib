@@ -3,14 +3,12 @@ package dev.pandasystems.pandalib.config.migration
 import kotlinx.serialization.SerialInfo
 
 const val DEFAULT_CONFIG_VERSION_FIELD: String = "configVersion"
-const val DEFAULT_CONFIG_VERSION_COMMENT: String = "Config schema version. Do not change manually."
 
 @SerialInfo
 @Target(AnnotationTarget.CLASS)
 annotation class ConfigVersion(
     val value: Int,
     val field: String = DEFAULT_CONFIG_VERSION_FIELD,
-    val comment: String = DEFAULT_CONFIG_VERSION_COMMENT,
 )
 
 enum class DowngradePolicy {

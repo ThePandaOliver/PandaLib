@@ -16,8 +16,6 @@ class YamlConfigCodec(
     ),
 ) : ConfigCodec {
     override val formatName: String = "yaml"
-    override val supportsComments: Boolean = true
-    override val schemaPlacement: SchemaPlacement = SchemaPlacement.COMMENT_HEADER
     override val supportsDocumentParsing: Boolean = true
     override val serializersModule: SerializersModule
         get() = yaml.serializersModule
@@ -25,21 +23,7 @@ class YamlConfigCodec(
     override fun <T> encode(
         serializer: SerializationStrategy<T>,
         value: T,
-        options: EncodeOptions,
-    ): ByteArray {
-        val targetSerializer = if (options.inlineComments) {
-            withConfigComments(serializer) { YamlComment(*it.toTypedArray()) }
-        } else {
-            serializer
-        }
-        val body = yaml.encodeToString(targetSerializer, value)
-        val output = if (options.schemaReference != null) {
-	        $$"# yaml-language-server: $schema=$${options.schemaReference}\n$$body"
-        } else {
-            body
-        }
-        return output.encodeToByteArray()
-    }
+    ): ByteArray = yaml.encodeToString(serializer, value).encodeToByteArray()
 
     override fun <T> decode(
         deserializer: DeserializationStrategy<T>,

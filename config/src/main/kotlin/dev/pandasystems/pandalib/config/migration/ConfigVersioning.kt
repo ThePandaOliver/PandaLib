@@ -13,7 +13,6 @@ import kotlinx.serialization.modules.SerializersModule
 internal data class ResolvedVersioning(
     val targetVersion: Int,
     val versionField: String,
-    val versionComment: String,
     val migrations: ConfigMigrations?,
 )
 
@@ -55,7 +54,6 @@ internal fun <T> resolveVersioning(
     require(targetVersion >= 0) { "Config version must be >= 0, was $targetVersion" }
 
     val versionField = annotation?.field ?: DEFAULT_CONFIG_VERSION_FIELD
-    val versionComment = annotation?.comment ?: DEFAULT_CONFIG_VERSION_COMMENT
 
     require(versionField.isNotBlank()) { "Config version field name must not be blank" }
     require(serializer.descriptor.kind == StructureKind.CLASS) {
@@ -70,7 +68,6 @@ internal fun <T> resolveVersioning(
     return ResolvedVersioning(
         targetVersion = targetVersion,
         versionField = versionField,
-        versionComment = versionComment,
         migrations = activeMigrations,
     )
 }
@@ -108,7 +105,6 @@ internal fun <T> executeTreeMigrations(
 
     val initialMap = LinkedHashMap(document).apply {
         remove(versioning.versionField)
-        remove("\$schema")
     }
     var workingDoc = JsonObject(initialMap)
     val docJson = internalDocumentJson(serializersModule)

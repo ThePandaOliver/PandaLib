@@ -1,10 +1,10 @@
 package dev.pandasystems.pandalib.config.codecs
 
+import dev.pandasystems.pandalib.config.migration.ResolvedVersioning
 import kotlinx.serialization.*
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.encoding.CompositeDecoder
 import kotlinx.serialization.encoding.CompositeEncoder
@@ -12,78 +12,45 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.modules.SerializersModule
 
-internal sealed interface HeaderField {
-    val name: String
-    val comment: String?
-    val descriptor: SerialDescriptor
-    val nullableDeserializer: DeserializationStrategy<Any?>
-
-    data class StringField(
-        override val name: String,
-        val value: String,
-        override val comment: String? = null,
-    ) : HeaderField {
-        override val descriptor: SerialDescriptor = String.serializer().descriptor
-        override val nullableDeserializer: DeserializationStrategy<Any?> = String.serializer().nullable
-    }
-
-    data class IntField(
-        override val name: String,
-        val value: Int,
-        override val comment: String? = null,
-    ) : HeaderField {
-        override val descriptor: SerialDescriptor = Int.serializer().descriptor
-        override val nullableDeserializer: DeserializationStrategy<Any?> = Int.serializer().nullable
-    }
+internal fun <T> activeSerializerFor(
+    serializer: KSerializer<T>,
+    versioning: ResolvedVersioning?,
+): KSerializer<T> = if (versioning != null) {
+    EnvelopeSerializer(
+        delegate = serializer,
+        versionField = versioning.versionField,
+        version = versioning.targetVersion,
+    )
+} else {
+    serializer
 }
 
-internal fun <T> prependHeaderField(
-    serializer: SerializationStrategy<T>,
-    field: HeaderField,
-): SerializationStrategy<T> {
-    if (serializer.descriptor.kind != StructureKind.CLASS) {
-        return serializer
-    }
-    if (serializer is EnvelopeSerializationStrategy<T>) {
-        if (serializer.headers.any { it.name == field.name } ||
-            serializer.delegate.descriptor.getElementIndex(field.name) != CompositeDecoder.UNKNOWN_NAME
-        ) {
-            return serializer
-        }
-        return EnvelopeSerializationStrategy(serializer.delegate, listOf(field) + serializer.headers)
-    }
-    if (serializer.descriptor.getElementIndex(field.name) != CompositeDecoder.UNKNOWN_NAME) {
-        return serializer
-    }
-    return EnvelopeSerializationStrategy(serializer, listOf(field))
-}
-
-internal open class EnvelopeSerializationStrategy<T>(
-    val delegate: SerializationStrategy<T>,
-    val headers: List<HeaderField>,
-) : SerializationStrategy<T> {
+internal class EnvelopeSerializer<T>(
+    private val delegate: KSerializer<T>,
+    private val versionField: String,
+    private val version: Int,
+) : KSerializer<T> {
     init {
         require(delegate.descriptor.kind == StructureKind.CLASS) {
             "Envelope configs must serialize as a class structure, found ${delegate.descriptor.kind}"
         }
-        val seen = hashSetOf<String>()
-        for (header in headers) {
-            require(header.name.isNotBlank()) { "Header field name must not be blank" }
-            require(seen.add(header.name)) { "Duplicate header field '${header.name}'" }
-            require(delegate.descriptor.getElementIndex(header.name) == CompositeDecoder.UNKNOWN_NAME) {
-                "Config class ${delegate.descriptor.serialName} already declares property '${header.name}'"
-            }
+        require(versionField.isNotBlank()) { "Config version field name must not be blank" }
+        require(delegate.descriptor.getElementIndex(versionField) == CompositeDecoder.UNKNOWN_NAME) {
+            "Config class ${delegate.descriptor.serialName} already declares property '$versionField'"
         }
     }
 
     override val descriptor: SerialDescriptor = EnvelopeDescriptor(
         delegate = delegate.descriptor,
-        headers = headers,
+        versionField = versionField,
     )
 
     override fun serialize(encoder: Encoder, value: T) {
         delegate.serialize(HeaderInjectingEncoder(encoder), value)
     }
+
+    override fun deserialize(decoder: Decoder): T =
+        delegate.deserialize(HeaderStrippingDecoder(decoder))
 
     private inner class HeaderInjectingEncoder(
         private val delegateEncoder: Encoder,
@@ -95,14 +62,9 @@ internal open class EnvelopeSerializationStrategy<T>(
                 return delegateEncoder.beginStructure(descriptor)
             }
             intercepted = true
-            val rootDesc = this@EnvelopeSerializationStrategy.descriptor
+            val rootDesc = this@EnvelopeSerializer.descriptor
             val composite = delegateEncoder.beginStructure(rootDesc)
-            headers.forEachIndexed { index, header ->
-                when (header) {
-                    is HeaderField.StringField -> composite.encodeStringElement(rootDesc, index, header.value)
-                    is HeaderField.IntField -> composite.encodeIntElement(rootDesc, index, header.value)
-                }
-            }
+            composite.encodeIntElement(rootDesc, 0, version)
             return HeaderShiftingCompositeEncoder(composite)
         }
     }
@@ -112,9 +74,7 @@ internal open class EnvelopeSerializationStrategy<T>(
         private val delegateComposite: CompositeEncoder,
     ) : CompositeEncoder {
         private val rootDescriptor: SerialDescriptor
-            get() = this@EnvelopeSerializationStrategy.descriptor
-        private val offset: Int
-            get() = headers.size
+            get() = this@EnvelopeSerializer.descriptor
 
         override val serializersModule: SerializersModule
             get() = delegateComposite.serializersModule
@@ -123,108 +83,52 @@ internal open class EnvelopeSerializationStrategy<T>(
             delegateComposite.endStructure(rootDescriptor)
 
         override fun shouldEncodeElementDefault(descriptor: SerialDescriptor, index: Int): Boolean =
-            delegateComposite.shouldEncodeElementDefault(rootDescriptor, index + offset)
+            delegateComposite.shouldEncodeElementDefault(rootDescriptor, index + 1)
 
         override fun encodeBooleanElement(descriptor: SerialDescriptor, index: Int, value: Boolean) =
-            delegateComposite.encodeBooleanElement(rootDescriptor, index + offset, value)
+            delegateComposite.encodeBooleanElement(rootDescriptor, index + 1, value)
 
         override fun encodeByteElement(descriptor: SerialDescriptor, index: Int, value: Byte) =
-            delegateComposite.encodeByteElement(rootDescriptor, index + offset, value)
+            delegateComposite.encodeByteElement(rootDescriptor, index + 1, value)
 
         override fun encodeShortElement(descriptor: SerialDescriptor, index: Int, value: Short) =
-            delegateComposite.encodeShortElement(rootDescriptor, index + offset, value)
+            delegateComposite.encodeShortElement(rootDescriptor, index + 1, value)
 
         override fun encodeCharElement(descriptor: SerialDescriptor, index: Int, value: Char) =
-            delegateComposite.encodeCharElement(rootDescriptor, index + offset, value)
+            delegateComposite.encodeCharElement(rootDescriptor, index + 1, value)
 
         override fun encodeIntElement(descriptor: SerialDescriptor, index: Int, value: Int) =
-            delegateComposite.encodeIntElement(rootDescriptor, index + offset, value)
+            delegateComposite.encodeIntElement(rootDescriptor, index + 1, value)
 
         override fun encodeLongElement(descriptor: SerialDescriptor, index: Int, value: Long) =
-            delegateComposite.encodeLongElement(rootDescriptor, index + offset, value)
+            delegateComposite.encodeLongElement(rootDescriptor, index + 1, value)
 
         override fun encodeFloatElement(descriptor: SerialDescriptor, index: Int, value: Float) =
-            delegateComposite.encodeFloatElement(rootDescriptor, index + offset, value)
+            delegateComposite.encodeFloatElement(rootDescriptor, index + 1, value)
 
         override fun encodeDoubleElement(descriptor: SerialDescriptor, index: Int, value: Double) =
-            delegateComposite.encodeDoubleElement(rootDescriptor, index + offset, value)
+            delegateComposite.encodeDoubleElement(rootDescriptor, index + 1, value)
 
         override fun encodeStringElement(descriptor: SerialDescriptor, index: Int, value: String) =
-            delegateComposite.encodeStringElement(rootDescriptor, index + offset, value)
+            delegateComposite.encodeStringElement(rootDescriptor, index + 1, value)
 
         override fun encodeInlineElement(descriptor: SerialDescriptor, index: Int): Encoder =
-            delegateComposite.encodeInlineElement(rootDescriptor, index + offset)
+            delegateComposite.encodeInlineElement(rootDescriptor, index + 1)
 
         override fun <E> encodeSerializableElement(
             descriptor: SerialDescriptor,
             index: Int,
             serializer: SerializationStrategy<E>,
             value: E,
-        ) = delegateComposite.encodeSerializableElement(rootDescriptor, index + offset, serializer, value)
+        ) = delegateComposite.encodeSerializableElement(rootDescriptor, index + 1, serializer, value)
 
         override fun <E : Any> encodeNullableSerializableElement(
             descriptor: SerialDescriptor,
             index: Int,
             serializer: SerializationStrategy<E>,
             value: E?,
-        ) = delegateComposite.encodeNullableSerializableElement(rootDescriptor, index + offset, serializer, value)
+        ) = delegateComposite.encodeNullableSerializableElement(rootDescriptor, index + 1, serializer, value)
     }
-
-    @OptIn(SealedSerializationApi::class)
-    private class EnvelopeDescriptor(
-        private val delegate: SerialDescriptor,
-        private val headers: List<HeaderField>,
-    ) : SerialDescriptor {
-        private val headerAnnotations: List<List<Annotation>> = headers.map { header ->
-            val text = header.comment?.takeIf { it.isNotBlank() }
-            if (text != null) listOf(ConfigComment(*text.lines().toTypedArray())) else emptyList()
-        }
-
-        override val serialName: String
-            get() = delegate.serialName
-
-        override val kind: SerialKind
-            get() = delegate.kind
-
-        override val isNullable: Boolean
-            get() = delegate.isNullable
-
-        override val isInline: Boolean
-            get() = delegate.isInline
-
-        override val annotations: List<Annotation>
-            get() = delegate.annotations
-
-        override val elementsCount: Int
-            get() = delegate.elementsCount + headers.size
-
-        override fun getElementName(index: Int): String =
-            if (index < headers.size) headers[index].name else delegate.getElementName(index - headers.size)
-
-        override fun getElementIndex(name: String): Int {
-            val headerIndex = headers.indexOfFirst { it.name == name }
-            if (headerIndex >= 0) return headerIndex
-            val delegateIndex = delegate.getElementIndex(name)
-            return if (delegateIndex == CompositeDecoder.UNKNOWN_NAME) delegateIndex else delegateIndex + headers.size
-        }
-
-        override fun getElementAnnotations(index: Int): List<Annotation> =
-            if (index < headers.size) headerAnnotations[index] else delegate.getElementAnnotations(index - headers.size)
-
-        override fun getElementDescriptor(index: Int): SerialDescriptor =
-            if (index < headers.size) headers[index].descriptor else delegate.getElementDescriptor(index - headers.size)
-
-        override fun isElementOptional(index: Int): Boolean =
-            if (index < headers.size) true else delegate.isElementOptional(index - headers.size)
-    }
-}
-
-internal class EnvelopeSerializer<T>(
-    private val kDelegate: KSerializer<T>,
-    headers: List<HeaderField>,
-) : EnvelopeSerializationStrategy<T>(kDelegate, headers), KSerializer<T> {
-    override fun deserialize(decoder: Decoder): T =
-        kDelegate.deserialize(HeaderStrippingDecoder(decoder))
 
     private inner class HeaderStrippingDecoder(
         private val delegateDecoder: Decoder,
@@ -247,8 +151,7 @@ internal class EnvelopeSerializer<T>(
     ) : CompositeDecoder {
         private val rootDescriptor: SerialDescriptor
             get() = this@EnvelopeSerializer.descriptor
-        private val offset: Int
-            get() = headers.size
+        private val nullableIntDeserializer: DeserializationStrategy<Int?> = Int.serializer().nullable
 
         override val serializersModule: SerializersModule
             get() = delegateComposite.serializersModule
@@ -265,56 +168,56 @@ internal class EnvelopeSerializer<T>(
             while (true) {
                 val index = delegateComposite.decodeElementIndex(rootDescriptor)
                 when {
-                    index in headers.indices -> {
+                    index == 0 -> {
                         delegateComposite.decodeNullableSerializableElement(
                             rootDescriptor,
-                            index,
-                            headers[index].nullableDeserializer,
+                            0,
+                            nullableIntDeserializer,
                             null,
                         )
                     }
                     index < 0 -> return index
-                    else -> return index - offset
+                    else -> return index - 1
                 }
             }
         }
 
         override fun decodeBooleanElement(descriptor: SerialDescriptor, index: Int): Boolean =
-            delegateComposite.decodeBooleanElement(rootDescriptor, index + offset)
+            delegateComposite.decodeBooleanElement(rootDescriptor, index + 1)
 
         override fun decodeByteElement(descriptor: SerialDescriptor, index: Int): Byte =
-            delegateComposite.decodeByteElement(rootDescriptor, index + offset)
+            delegateComposite.decodeByteElement(rootDescriptor, index + 1)
 
         override fun decodeShortElement(descriptor: SerialDescriptor, index: Int): Short =
-            delegateComposite.decodeShortElement(rootDescriptor, index + offset)
+            delegateComposite.decodeShortElement(rootDescriptor, index + 1)
 
         override fun decodeIntElement(descriptor: SerialDescriptor, index: Int): Int =
-            delegateComposite.decodeIntElement(rootDescriptor, index + offset)
+            delegateComposite.decodeIntElement(rootDescriptor, index + 1)
 
         override fun decodeLongElement(descriptor: SerialDescriptor, index: Int): Long =
-            delegateComposite.decodeLongElement(rootDescriptor, index + offset)
+            delegateComposite.decodeLongElement(rootDescriptor, index + 1)
 
         override fun decodeFloatElement(descriptor: SerialDescriptor, index: Int): Float =
-            delegateComposite.decodeFloatElement(rootDescriptor, index + offset)
+            delegateComposite.decodeFloatElement(rootDescriptor, index + 1)
 
         override fun decodeDoubleElement(descriptor: SerialDescriptor, index: Int): Double =
-            delegateComposite.decodeDoubleElement(rootDescriptor, index + offset)
+            delegateComposite.decodeDoubleElement(rootDescriptor, index + 1)
 
         override fun decodeCharElement(descriptor: SerialDescriptor, index: Int): Char =
-            delegateComposite.decodeCharElement(rootDescriptor, index + offset)
+            delegateComposite.decodeCharElement(rootDescriptor, index + 1)
 
         override fun decodeStringElement(descriptor: SerialDescriptor, index: Int): String =
-            delegateComposite.decodeStringElement(rootDescriptor, index + offset)
+            delegateComposite.decodeStringElement(rootDescriptor, index + 1)
 
         override fun decodeInlineElement(descriptor: SerialDescriptor, index: Int): Decoder =
-            delegateComposite.decodeInlineElement(rootDescriptor, index + offset)
+            delegateComposite.decodeInlineElement(rootDescriptor, index + 1)
 
         override fun <E> decodeSerializableElement(
             descriptor: SerialDescriptor,
             index: Int,
             deserializer: DeserializationStrategy<E>,
             previousValue: E?,
-        ): E = delegateComposite.decodeSerializableElement(rootDescriptor, index + offset, deserializer, previousValue)
+        ): E = delegateComposite.decodeSerializableElement(rootDescriptor, index + 1, deserializer, previousValue)
 
         override fun <E : Any> decodeNullableSerializableElement(
             descriptor: SerialDescriptor,
@@ -323,9 +226,38 @@ internal class EnvelopeSerializer<T>(
             previousValue: E?,
         ): E? = delegateComposite.decodeNullableSerializableElement(
             rootDescriptor,
-            index + offset,
+            index + 1,
             deserializer,
             previousValue,
         )
     }
+}
+
+@OptIn(SealedSerializationApi::class)
+private class EnvelopeDescriptor(
+    private val delegate: SerialDescriptor,
+    private val versionField: String,
+) : SerialDescriptor by delegate {
+    private val intDescriptor: SerialDescriptor = Int.serializer().descriptor
+
+    override val elementsCount: Int
+        get() = delegate.elementsCount + 1
+
+    override fun getElementName(index: Int): String =
+        if (index == 0) versionField else delegate.getElementName(index - 1)
+
+    override fun getElementIndex(name: String): Int {
+        if (name == versionField) return 0
+        val delegateIndex = delegate.getElementIndex(name)
+        return if (delegateIndex == CompositeDecoder.UNKNOWN_NAME) delegateIndex else delegateIndex + 1
+    }
+
+    override fun getElementAnnotations(index: Int): List<Annotation> =
+        if (index == 0) emptyList() else delegate.getElementAnnotations(index - 1)
+
+    override fun getElementDescriptor(index: Int): SerialDescriptor =
+        if (index == 0) intDescriptor else delegate.getElementDescriptor(index - 1)
+
+    override fun isElementOptional(index: Int): Boolean =
+        if (index == 0) true else delegate.isElementOptional(index - 1)
 }

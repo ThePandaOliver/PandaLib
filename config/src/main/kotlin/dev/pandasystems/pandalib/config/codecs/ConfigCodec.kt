@@ -7,25 +7,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
 
-enum class SchemaPlacement {
-    PROPERTY,
-    COMMENT_HEADER,
-    NONE,
-}
-
-data class EncodeOptions(
-    val inlineComments: Boolean = true,
-    val schemaReference: String? = null,
-)
-
 interface ConfigCodec {
     val formatName: String
-
-    val supportsComments: Boolean
-        get() = false
-
-    val schemaPlacement: SchemaPlacement
-        get() = SchemaPlacement.NONE
 
     val supportsDocumentParsing: Boolean
         get() = false
@@ -36,7 +19,6 @@ interface ConfigCodec {
     fun <T> encode(
         serializer: SerializationStrategy<T>,
         value: T,
-        options: EncodeOptions = EncodeOptions(),
     ): ByteArray
 
     fun <T> decode(

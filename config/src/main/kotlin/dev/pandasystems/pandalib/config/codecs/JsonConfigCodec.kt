@@ -16,7 +16,6 @@ class JsonConfigCodec(
     },
 ) : ConfigCodec {
     override val formatName: String = "json"
-    override val schemaPlacement: SchemaPlacement = SchemaPlacement.PROPERTY
     override val supportsDocumentParsing: Boolean = true
     override val serializersModule: SerializersModule
         get() = json.serializersModule
@@ -24,13 +23,7 @@ class JsonConfigCodec(
     override fun <T> encode(
         serializer: SerializationStrategy<T>,
         value: T,
-        options: EncodeOptions,
-    ): ByteArray {
-        val targetSerializer = options.schemaReference?.let { ref ->
-            prependHeaderField(serializer, HeaderField.StringField($$"$schema", ref))
-        } ?: serializer
-        return json.encodeToString(targetSerializer, value).encodeToByteArray()
-    }
+    ): ByteArray = json.encodeToString(serializer, value).encodeToByteArray()
 
     override fun <T> decode(
         deserializer: DeserializationStrategy<T>,

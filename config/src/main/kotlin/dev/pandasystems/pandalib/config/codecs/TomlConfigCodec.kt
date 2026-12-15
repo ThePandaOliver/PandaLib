@@ -12,8 +12,6 @@ class TomlConfigCodec(
     },
 ) : ConfigCodec {
     override val formatName: String = "toml"
-    override val supportsComments: Boolean = true
-    override val schemaPlacement: SchemaPlacement = SchemaPlacement.COMMENT_HEADER
     override val supportsDocumentParsing: Boolean = true
     override val serializersModule: SerializersModule
         get() = toml.serializersModule
@@ -21,21 +19,7 @@ class TomlConfigCodec(
     override fun <T> encode(
         serializer: SerializationStrategy<T>,
         value: T,
-        options: EncodeOptions,
-    ): ByteArray {
-        val targetSerializer = if (options.inlineComments) {
-            withConfigComments(serializer) { TomlComment(it.joinToString("\n")) }
-        } else {
-            serializer
-        }
-        val body = toml.encodeToString(targetSerializer, value)
-        val output = if (options.schemaReference != null) {
-            "#:schema ${options.schemaReference}\n$body"
-        } else {
-            body
-        }
-        return output.encodeToByteArray()
-    }
+    ): ByteArray = toml.encodeToString(serializer, value).encodeToByteArray()
 
     override fun <T> decode(
         deserializer: DeserializationStrategy<T>,

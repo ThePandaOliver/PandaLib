@@ -1,6 +1,7 @@
 package dev.pandasystems.pandalib.config
 
 import dev.pandasystems.pandalib.config.codecs.JsonConfigCodec
+import dev.pandasystems.pandalib.config.codecs.TomlConfigCodec
 import dev.pandasystems.pandalib.config.schema.ConfigSchema
 import dev.pandasystems.pandalib.config.store.FileConfigStore
 import dev.pandasystems.pandalib.config.store.InMemoryConfigStore
@@ -18,7 +19,12 @@ private data class SampleConfig(
     val count: Int = 0,
 )
 
-class ConfigManagerTest {
+@Serializable
+private data class SecondaryConfig(
+    val enabled: Boolean = true,
+)
+
+class ConfigEngineTest {
     private lateinit var tempDir: Path
 
     @BeforeTest
@@ -35,7 +41,7 @@ class ConfigManagerTest {
     fun `load creates default with companion schema and does not rewrite existing store`() {
         val store = InMemoryConfigStore(name = "mymod.json")
 
-        val handle = ConfigManager.load(store, default = { SampleConfig() })
+        val handle = ConfigEngine.load(store, ::SampleConfig)
 
         assertEquals(SampleConfig(), handle.value)
         assertEquals("./.schemas/mymod.schema.json", handle.schemaReference)
@@ -44,7 +50,7 @@ class ConfigManagerTest {
         assertEquals(1, store.schemaWriteCount)
         assertNotNull(store.schemaContent)
 
-        val reloaded = ConfigManager.load(store, default = { SampleConfig() })
+        val reloaded = ConfigEngine.load(store, ::SampleConfig)
         assertEquals(handle.value, reloaded.value)
         assertEquals(1, store.writeCount)
         assertEquals(1, store.schemaWriteCount)
@@ -54,9 +60,9 @@ class ConfigManagerTest {
     fun `update mutates memory, save persists, and reload discards unsaved edits`() {
         val store = InMemoryConfigStore()
         val codec = JsonConfigCodec()
-        val handle = ConfigManager.load(
+        val handle = ConfigEngine.load(
             store = store,
-            default = { SampleConfig() },
+            default = ::SampleConfig,
             codec = codec,
             schema = ConfigSchema.Disabled,
         )
@@ -76,7 +82,7 @@ class ConfigManagerTest {
     }
 
     @Test
-    fun `FileConfigStore writes atomically with parents and creates sequential backups`() {
+    fun `FileConfigStore writes atomically, backs up into dot-backups, deletes, and manages schemas`() {
         val nestedPath = tempDir.resolve("nested/deeper/config.json")
         val store = FileConfigStore(nestedPath)
 
@@ -92,9 +98,22 @@ class ConfigManagerTest {
         store.backup("v0", "b2".encodeToByteArray())
         store.backup("v0", "b3".encodeToByteArray())
 
-        assertEquals("b1", nestedPath.parent.resolve("config.json.v0.bak").readText())
-        assertEquals("b2", nestedPath.parent.resolve("config.json.v0.1.bak").readText())
-        assertEquals("b3", nestedPath.parent.resolve("config.json.v0.2.bak").readText())
+        val backupDir = nestedPath.parent.resolve(".backups")
+        assertEquals("b1", backupDir.resolve("config.json.v0.bak").readText())
+        assertEquals("b2", backupDir.resolve("config.json.v0.1.bak").readText())
+        assertEquals("b3", backupDir.resolve("config.json.v0.2.bak").readText())
+
+        store.writeSchema(".schemas", null, """{"type":"object"}""".encodeToByteArray())
+        val schemaBytes = store.readSchema(".schemas", null)
+        assertNotNull(schemaBytes)
+        store.backupSchema(".schemas", null, "v0", schemaBytes)
+        assertTrue(backupDir.resolve("config.schema.json.v0.bak").exists())
+
+        store.deleteSchema(".schemas", null)
+        assertNull(store.readSchema(".schemas", null))
+
+        store.delete()
+        assertFalse(store.exists())
     }
 
     @Test
@@ -102,7 +121,7 @@ class ConfigManagerTest {
         val path = tempDir.resolve("mymod.json")
         val store = FileConfigStore(path)
 
-        val first = ConfigManager.load(store, default = { SampleConfig() })
+        val first = ConfigEngine.load(store, ::SampleConfig)
         first.update { it.copy(name = "persisted", count = 42) }
         first.save()
 
@@ -110,7 +129,31 @@ class ConfigManagerTest {
         assertTrue(path.exists())
         assertTrue(schemaPath.exists())
 
-        val second = ConfigManager.load(FileConfigStore(path), default = { SampleConfig() })
+        val second = ConfigEngine.load(FileConfigStore(path), ::SampleConfig)
         assertEquals(SampleConfig(name = "persisted", count = 42), second.value)
+    }
+
+    @Test
+    fun `loadAll manages multiple configs with reloadAll and saveAll`() {
+        val primarySpec = configSpec(FileConfigStore(tempDir.resolve("primary.json")), ::SampleConfig)
+        val secondarySpec = configSpec(
+            FileConfigStore(tempDir.resolve("secondary.toml")),
+            ::SecondaryConfig,
+            codec = TomlConfigCodec(),
+        )
+
+        val loaded = ConfigEngine.loadAll(primarySpec, secondarySpec)
+        assertEquals(2, loaded.handles.size)
+
+        loaded[primarySpec].update { it.copy(count = 77) }
+        loaded[secondarySpec].update { it.copy(enabled = false) }
+        loaded.saveAll()
+
+        loaded[primarySpec].update { it.copy(count = 0) }
+        loaded[secondarySpec].update { it.copy(enabled = true) }
+        loaded.reloadAll()
+
+        assertEquals(77, loaded[primarySpec].value.count)
+        assertEquals(false, loaded[secondarySpec].value.enabled)
     }
 }

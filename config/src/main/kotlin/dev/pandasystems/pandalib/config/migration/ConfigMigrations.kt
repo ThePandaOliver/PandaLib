@@ -1,32 +1,13 @@
 package dev.pandasystems.pandalib.config.migration
 
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.serializer
-
-sealed interface ConfigMigrationStep {
-    val from: Int
-    val to: Int
-}
-
-internal class DocumentMigrationStep(
-    override val from: Int,
-    override val to: Int,
-    val transform: ConfigMigrationScope.() -> Unit,
-) : ConfigMigrationStep
-
-internal class TypedMigrationStep<From, To>(
-    override val from: Int,
-    override val to: Int,
-    val fromSerializer: KSerializer<From>,
-    val toSerializer: KSerializer<To>,
-    val transform: (From) -> To,
-) : ConfigMigrationStep
+class ConfigMigrationStep internal constructor(
+    val from: Int,
+    val to: Int,
+    internal val transform: ConfigMigrationScope.() -> Unit,
+)
 
 class ConfigMigrations internal constructor(
-    val backupBeforeMigrate: Boolean,
-    val downgradePolicy: DowngradePolicy,
     val steps: List<ConfigMigrationStep>,
-    val onMigrated: ((ConfigMigrationEvent) -> Unit)?,
 ) {
     internal fun resolvePath(fromVersion: Int, toVersion: Int): List<ConfigMigrationStep>? {
         if (fromVersion == toVersion) return emptyList()
@@ -80,84 +61,19 @@ class ConfigMigrations internal constructor(
     }
 }
 
-@ConfigMigrationDsl
-class ConfigMigrationsBuilder(
-    var backupBeforeMigrate: Boolean = true,
-) {
-    var downgradePolicy: DowngradePolicy = DowngradePolicy.FAIL
-
-    private var onMigratedListener: ((ConfigMigrationEvent) -> Unit)? = null
+internal class MigrationStepCollector {
     private val steps = mutableListOf<ConfigMigrationStep>()
     private val registeredTransitions = hashSetOf<Pair<Int, Int>>()
 
-    fun onMigrated(listener: (ConfigMigrationEvent) -> Unit) {
-        onMigratedListener = listener
-    }
-
-    fun migrate(
-        from: Int,
-        to: Int,
-        block: ConfigMigrationScope.() -> Unit,
-    ) {
-        registerTransition(from, to)
-        steps.add(DocumentMigrationStep(from = from, to = to, transform = block))
-    }
-
-    inline fun <reified From, reified To> migrateTyped(
-        from: Int,
-        to: Int,
-        fromSerializer: KSerializer<From> = serializer(),
-        toSerializer: KSerializer<To> = serializer(),
-        noinline transform: (From) -> To,
-    ) {
-        addTypedStep(
-            from = from,
-            to = to,
-            fromSerializer = fromSerializer,
-            toSerializer = toSerializer,
-            transform = transform,
-        )
-    }
-
-    @PublishedApi
-    internal fun <From, To> addTypedStep(
-        from: Int,
-        to: Int,
-        fromSerializer: KSerializer<From>,
-        toSerializer: KSerializer<To>,
-        transform: (From) -> To,
-    ) {
-        registerTransition(from, to)
-        steps.add(
-            TypedMigrationStep(
-                from = from,
-                to = to,
-                fromSerializer = fromSerializer,
-                toSerializer = toSerializer,
-                transform = transform,
-            ),
-        )
-    }
-
-    fun build(): ConfigMigrations = ConfigMigrations(
-        backupBeforeMigrate = backupBeforeMigrate,
-        downgradePolicy = downgradePolicy,
-        steps = steps.toList(),
-        onMigrated = onMigratedListener,
-    )
-
-    private fun registerTransition(from: Int, to: Int) {
+    fun add(from: Int, to: Int, block: ConfigMigrationScope.() -> Unit) {
         require(from >= 0) { "Migration source version must be >= 0, was $from" }
         require(to > from) { "Migration target version ($to) must be greater than source version ($from)" }
-        val transition = from to to
-        require(registeredTransitions.add(transition)) {
+        require(registeredTransitions.add(from to to)) {
             "Duplicate migration step registered for $from -> $to"
         }
+        steps.add(ConfigMigrationStep(from = from, to = to, transform = block))
     }
-}
 
-fun configMigrations(
-    backupBeforeMigrate: Boolean = true,
-    block: ConfigMigrationsBuilder.() -> Unit,
-): ConfigMigrations =
-    ConfigMigrationsBuilder(backupBeforeMigrate = backupBeforeMigrate).apply(block).build()
+    fun buildOrNull(): ConfigMigrations? =
+        if (steps.isEmpty()) null else ConfigMigrations(steps.toList())
+}

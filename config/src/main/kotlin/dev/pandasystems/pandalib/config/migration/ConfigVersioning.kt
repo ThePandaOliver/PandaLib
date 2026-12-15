@@ -1,6 +1,7 @@
 package dev.pandasystems.pandalib.config.migration
 
 import dev.pandasystems.pandalib.config.codecs.internalDocumentJson
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.encoding.CompositeDecoder
@@ -21,16 +22,18 @@ internal data class MigrationExecutionResult<T>(
     val executedSteps: List<Pair<Int, Int>>,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 internal fun <T> resolveVersioning(
     serializer: KSerializer<T>,
     explicitVersion: Int?,
     migrations: ConfigMigrations?,
 ): ResolvedVersioning? {
+    val activeMigrations = migrations?.takeIf { it.steps.isNotEmpty() }
     val annotation = serializer.descriptor.annotations
         .filterIsInstance<ConfigVersion>()
         .singleOrNull()
 
-    if (annotation == null && explicitVersion == null && migrations == null) {
+    if (annotation == null && explicitVersion == null && activeMigrations == null) {
         return null
     }
 
@@ -39,7 +42,7 @@ internal fun <T> resolveVersioning(
         explicitVersion?.let { "version=$it" to it },
     )
     require(versionSources.isNotEmpty()) {
-        "Config migrations were supplied without a target version; annotate the config with @ConfigVersion(...) " +
+        "Tree migrations were supplied without a target version; annotate the config with @ConfigVersion(...) " +
             "or pass version=..."
     }
 
@@ -62,13 +65,13 @@ internal fun <T> resolveVersioning(
         "Config class ${serializer.descriptor.serialName} already declares property '$versionField'"
     }
 
-    migrations?.validateForTarget(targetVersion)
+    activeMigrations?.validateForTarget(targetVersion)
 
     return ResolvedVersioning(
         targetVersion = targetVersion,
         versionField = versionField,
         versionComment = versionComment,
-        migrations = migrations,
+        migrations = activeMigrations,
     )
 }
 
@@ -93,15 +96,14 @@ internal fun extractVersion(document: JsonObject, versionField: String): Int {
     )
 }
 
-internal fun <T> executeMigrationPipeline(
+internal fun <T> executeTreeMigrations(
     document: JsonObject,
     fromVersion: Int,
     versioning: ResolvedVersioning,
     targetSerializer: KSerializer<T>,
     serializersModule: SerializersModule,
 ): MigrationExecutionResult<T> {
-    val migrations = versioning.migrations
-    val steps = migrations?.resolvePath(fromVersion, versioning.targetVersion)
+    val steps = versioning.migrations?.resolvePath(fromVersion, versioning.targetVersion)
         ?: throw MissingMigrationPathException(fromVersion, versioning.targetVersion)
 
     val initialMap = LinkedHashMap(document).apply {
@@ -111,74 +113,19 @@ internal fun <T> executeMigrationPipeline(
     var workingDoc = JsonObject(initialMap)
     val docJson = internalDocumentJson(serializersModule)
 
-    var directResult: T? = null
-    var hasDirectResult = false
-
-    steps.forEachIndexed { index, step ->
-        val isLastStep = index == steps.lastIndex
+    for (step in steps) {
         try {
-            when (step) {
-                is DocumentMigrationStep -> {
-                    val scope = ConfigMigrationScope(workingDoc)
-                    scope.apply(step.transform)
-                    workingDoc = scope.root
-                }
-
-                is TypedMigrationStep<*, *> -> {
-                    val outcome = executeTypedStep(
-                        step = step,
-                        document = workingDoc,
-                        targetSerializer = targetSerializer,
-                        docJson = docJson,
-                        isLastStep = isLastStep,
-                    )
-                    if (outcome.usedDirectResult) {
-                        @Suppress("UNCHECKED_CAST")
-                        directResult = outcome.directValue as T
-                        hasDirectResult = true
-                    } else {
-                        workingDoc = outcome.encodedObject!!
-                    }
-                }
-            }
+            val scope = ConfigMigrationScope(workingDoc)
+            scope.apply(step.transform)
+            workingDoc = scope.root
         } catch (error: Throwable) {
             throw ConfigMigrationStepException(step.from, step.to, error)
         }
     }
 
-    val finalValue = if (hasDirectResult) {
-        @Suppress("UNCHECKED_CAST")
-        directResult as T
-    } else {
-        docJson.decodeFromJsonElement(targetSerializer, workingDoc)
-    }
-
+    val finalValue = docJson.decodeFromJsonElement(targetSerializer, workingDoc)
     return MigrationExecutionResult(
         value = finalValue,
         executedSteps = steps.map { it.from to it.to },
     )
-}
-
-private data class TypedStepOutcome(
-    val usedDirectResult: Boolean,
-    val directValue: Any?,
-    val encodedObject: JsonObject?,
-)
-
-private fun <From, To, Target> executeTypedStep(
-    step: TypedMigrationStep<From, To>,
-    document: JsonObject,
-    targetSerializer: KSerializer<Target>,
-    docJson: kotlinx.serialization.json.Json,
-    isLastStep: Boolean,
-): TypedStepOutcome {
-    val fromValue = docJson.decodeFromJsonElement(step.fromSerializer, document)
-    val toValue = step.transform(fromValue)
-    if (isLastStep && step.toSerializer === targetSerializer) {
-        return TypedStepOutcome(usedDirectResult = true, directValue = toValue, encodedObject = null)
-    }
-    val encoded = docJson.encodeToJsonElement(step.toSerializer, toValue)
-    val encodedObj = encoded as? JsonObject
-        ?: error("Typed migration ${step.from} -> ${step.to} output must serialize as an object, found $encoded")
-    return TypedStepOutcome(usedDirectResult = false, directValue = null, encodedObject = encodedObj)
 }

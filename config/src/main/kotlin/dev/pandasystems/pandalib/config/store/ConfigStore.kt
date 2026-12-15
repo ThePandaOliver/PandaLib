@@ -1,17 +1,30 @@
 package dev.pandasystems.pandalib.config.store
 
 interface ConfigStore {
+    val id: String
+        get() = "${this::class.qualifiedName}@${System.identityHashCode(this)}"
+
     fun exists(): Boolean
 
     fun read(): ByteArray
 
     fun writeAtomically(content: ByteArray)
 
+    fun delete() {}
+
     fun backup(label: String, content: ByteArray) {}
 
     fun resolveSchemaReference(directory: String, fileName: String?): String? = null
 
+    fun resolveSchemaId(directory: String, fileName: String?): String? = null
+
+    fun readSchema(directory: String, fileName: String?): ByteArray? = null
+
     fun writeSchema(directory: String, fileName: String?, content: ByteArray) {}
+
+    fun backupSchema(directory: String, fileName: String?, label: String, content: ByteArray) {}
+
+    fun deleteSchema(directory: String, fileName: String?) {}
 }
 
 internal fun normalizeSchemaDirectory(directory: String): String {

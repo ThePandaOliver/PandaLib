@@ -1,73 +1,49 @@
 package dev.pandasystems.pandalib.config.handle
 
-import dev.pandasystems.pandalib.config.codecs.*
-import dev.pandasystems.pandalib.config.migration.*
-import dev.pandasystems.pandalib.config.schema.CommentMode
+import dev.pandasystems.pandalib.config.ConfigEngine
+import dev.pandasystems.pandalib.config.ConfigSpec
+import dev.pandasystems.pandalib.config.activeSerializerFor
+import dev.pandasystems.pandalib.config.codecs.EncodeOptions
+import dev.pandasystems.pandalib.config.codecs.SchemaPlacement
 import dev.pandasystems.pandalib.config.schema.ConfigSchema
 import dev.pandasystems.pandalib.config.schema.JsonSchemaGenerator
-import dev.pandasystems.pandalib.config.store.ConfigStore
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.json.JsonObject
 
 internal class DefaultConfigHandle<T>(
-    private val store: ConfigStore,
-    private val codec: ConfigCodec,
-    private val serializer: KSerializer<T>,
-    private val default: () -> T,
-    private val versioning: ResolvedVersioning? = null,
-    private val schema: ConfigSchema = ConfigSchema.Local(),
-    private val comments: CommentMode = CommentMode.AUTO,
+    private val spec: ConfigSpec<T>,
+    initialValue: T,
 ) : ConfigHandle<T> {
-    private var currentValue: T = default()
+    private var currentValue: T = initialValue
 
-    private val activeSerializer: KSerializer<T> = if (versioning != null) {
-        EnvelopeSerializer(
-            kDelegate = serializer,
-            headers = listOf(
-                HeaderField.IntField(
-                    name = versioning.versionField,
-                    value = versioning.targetVersion,
-                    comment = versioning.versionComment,
-                ),
-            ),
-        )
-    } else {
-        serializer
-    }
+    private val activeSerializer: KSerializer<T> = activeSerializerFor(spec.serializer, spec.versioning)
 
     override val value: T
         get() = currentValue
 
     override val version: Int?
-        get() = versioning?.targetVersion
+        get() = spec.version
 
-    override val schemaReference: String? = when (schema) {
+    override val schemaReference: String? = when (val schema = spec.schema) {
         ConfigSchema.Disabled -> null
-        is ConfigSchema.Local -> store.resolveSchemaReference(schema.directory, schema.fileName)
+        is ConfigSchema.Local -> spec.store.resolveSchemaReference(schema.directory, schema.fileName)
         is ConfigSchema.Remote -> schema.uri
     }
 
     private val schemaActive: Boolean = schemaReference != null
 
     private val encodeOptions: EncodeOptions = EncodeOptions(
-        inlineComments = comments.emitInlineComments(schemaActive),
-        schemaReference = schemaReference.takeIf { codec.schemaPlacement != SchemaPlacement.NONE },
+        inlineComments = spec.comments.emitInlineComments(schemaActive),
+        schemaReference = schemaReference.takeIf { spec.codec.schemaPlacement != SchemaPlacement.NONE },
     )
 
     override fun reload(): T {
-        val loaded = if (versioning == null) {
-            reloadUnversioned()
-        } else {
-            reloadVersioned(versioning)
-        }
-        syncLocalSchema()
-        currentValue = loaded
+        currentValue = ConfigEngine.reloadSingle(spec)
         return currentValue
     }
 
     override fun save() {
         syncLocalSchema()
-        store.writeAtomically(codec.encode(activeSerializer, currentValue, encodeOptions))
+        persistCurrent()
     }
 
     override fun update(transform: (T) -> T): T {
@@ -75,100 +51,27 @@ internal class DefaultConfigHandle<T>(
         return currentValue
     }
 
-    private fun reloadUnversioned(): T = if (store.exists()) {
-        codec.decode(serializer, store.read())
-    } else {
-        default().also { created ->
-            store.writeAtomically(codec.encode(serializer, created, encodeOptions))
-        }
+    internal fun setCurrentValue(value: T) {
+        currentValue = value
     }
 
-    private fun reloadVersioned(versioning: ResolvedVersioning): T {
-        if (!store.exists()) {
-            return default().also { created ->
-                store.writeAtomically(codec.encode(activeSerializer, created, encodeOptions))
-            }
-        }
-
-        val rawBytes = store.read()
-        val document = codec.parseDocument(rawBytes)
-        val fileVersion = extractVersion(document, versioning.versionField)
-
-        return when {
-            fileVersion == versioning.targetVersion -> {
-                codec.decode(activeSerializer, rawBytes)
-            }
-
-            fileVersion < versioning.targetVersion -> {
-                val shouldBackup = versioning.migrations?.backupBeforeMigrate != false
-                val result = executeMigrationPipeline(
-                    document = document,
-                    fromVersion = fileVersion,
-                    versioning = versioning,
-                    targetSerializer = serializer,
-                    serializersModule = codec.serializersModule,
-                )
-                if (shouldBackup) {
-                    store.backup("v$fileVersion", rawBytes)
-                }
-                store.writeAtomically(codec.encode(activeSerializer, result.value, encodeOptions))
-                versioning.migrations?.onMigrated?.invoke(
-                    ConfigMigrationEvent(
-                        fromVersion = fileVersion,
-                        toVersion = versioning.targetVersion,
-                        executedSteps = result.executedSteps,
-                        backedUp = shouldBackup,
-                    ),
-                )
-                result.value
-            }
-
-            else -> handleDowngrade(fileVersion, rawBytes, document, versioning)
-        }
+    internal fun persistCurrent() {
+        spec.store.writeAtomically(spec.codec.encode(activeSerializer, currentValue, encodeOptions))
     }
 
-    private fun handleDowngrade(
-        fileVersion: Int,
-        rawBytes: ByteArray,
-        document: JsonObject,
-        versioning: ResolvedVersioning,
-    ): T = when (versioning.migrations?.downgradePolicy ?: DowngradePolicy.FAIL) {
-        DowngradePolicy.FAIL -> {
-            throw ConfigDowngradeException(fileVersion, versioning.targetVersion)
-        }
-
-        DowngradePolicy.LOAD_LENIENT -> {
-            val cleaned = LinkedHashMap(document).apply {
-                remove(versioning.versionField)
-                remove($$"$schema")
-            }
-            internalDocumentJson(codec.serializersModule)
-                .decodeFromJsonElement(serializer, JsonObject(cleaned))
-        }
-
-        DowngradePolicy.BACKUP_AND_RESET -> {
-            if (versioning.migrations?.backupBeforeMigrate != false) {
-                store.backup("v$fileVersion", rawBytes)
-            }
-            default().also { created ->
-                store.writeAtomically(codec.encode(activeSerializer, created, encodeOptions))
-            }
-        }
-    }
-
-    private fun syncLocalSchema() {
-        if (schema !is ConfigSchema.Local) return
+    internal fun syncLocalSchema() {
+        val local = spec.schema as? ConfigSchema.Local ?: return
         val bytes = JsonSchemaGenerator.generate(
-            serializer = serializer,
-            defaultValue = default(),
-            serializersModule = codec.serializersModule,
-            includeDescriptions = comments.emitSchemaDescriptions(schemaActive),
-            includeSchemaProperty = codec.schemaPlacement == SchemaPlacement.PROPERTY && schemaReference != null,
-            versionField = versioning?.versionField,
-            targetVersion = versioning?.targetVersion,
-            versionComment = versioning?.versionComment,
-            title = schema.title,
+            serializer = spec.serializer,
+            defaultValue = spec.default(),
+            serializersModule = spec.codec.serializersModule,
+            includeDescriptions = spec.comments.emitSchemaDescriptions(schemaActive),
+            includeSchemaProperty = spec.codec.schemaPlacement == SchemaPlacement.PROPERTY && schemaReference != null,
+            versionField = spec.versioning?.versionField,
+            targetVersion = spec.versioning?.targetVersion,
+            versionComment = spec.versioning?.versionComment,
+            title = local.title,
         )
-        store.writeSchema(schema.directory, schema.fileName, bytes)
+        spec.store.writeSchema(local.directory, local.fileName, bytes)
     }
 }

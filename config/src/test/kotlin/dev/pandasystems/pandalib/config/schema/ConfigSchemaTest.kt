@@ -1,6 +1,6 @@
 package dev.pandasystems.pandalib.config.schema
 
-import dev.pandasystems.pandalib.config.ConfigManager
+import dev.pandasystems.pandalib.config.ConfigEngine
 import dev.pandasystems.pandalib.config.codecs.*
 import dev.pandasystems.pandalib.config.migration.ConfigVersion
 import dev.pandasystems.pandalib.config.migration.DEFAULT_CONFIG_VERSION_COMMENT
@@ -88,7 +88,7 @@ class ConfigSchemaTest {
     @Test
     fun `JsonSchemaGenerator produces Draft-07 schema for rich Kotlin types and guards NaN defaults`() {
         val store = InMemoryConfigStore(name = "rich.json")
-        ConfigManager.load(
+        ConfigEngine.load(
             store = store,
             default = { RichSchemaConfig(apiKey = "secret") },
             codec = JsonConfigCodec(),
@@ -149,7 +149,7 @@ class ConfigSchemaTest {
         assertTrue(definitions.keys.any { it.endsWith("RecursiveNode") })
 
         val nanStore = InMemoryConfigStore()
-        ConfigManager.load(nanStore, default = { NonFiniteDefaultConfig() }, codec = Json5ConfigCodec())
+        ConfigEngine.load(nanStore, default = { NonFiniteDefaultConfig() }, codec = Json5ConfigCodec())
         val nanSchema = json.parseToJsonElement(nanStore.schemaContent!!.decodeToString()).jsonObject
         assertFalse("default" in nanSchema["properties"]!!.jsonObject["bad"]!!.jsonObject)
     }
@@ -166,7 +166,7 @@ class ConfigSchemaTest {
 
         allCodecs.forEach { codec ->
             val localStore = InMemoryConfigStore(name = "mod.${codec.formatName}")
-            val localHandle = ConfigManager.load(
+            val localHandle = ConfigEngine.load(
                 store = localStore,
                 default = { EvolvingV1Config() },
                 codec = codec,
@@ -197,7 +197,7 @@ class ConfigSchemaTest {
             }
 
             val remoteStore = InMemoryConfigStore()
-            val remoteHandle = ConfigManager.load(
+            val remoteHandle = ConfigEngine.load(
                 store = remoteStore,
                 default = { EvolvingV1Config() },
                 codec = codec,
@@ -208,7 +208,7 @@ class ConfigSchemaTest {
             assertTrue(remoteStore.read().decodeToString().contains("https://example.com/mod.schema.json"))
 
             val disabledStore = InMemoryConfigStore()
-            val disabledHandle = ConfigManager.load(
+            val disabledHandle = ConfigEngine.load(
                 store = disabledStore,
                 default = { EvolvingV1Config() },
                 codec = codec,
@@ -229,7 +229,7 @@ class ConfigSchemaTest {
 
         val store = InMemoryConfigStore(initialContent = userCommentedYaml, name = "server.yaml")
 
-        val handle = ConfigManager.load(
+        val handle = ConfigEngine.load(
             store = store,
             default = { EvolvingV2Config() },
             codec = YamlConfigCodec(),
@@ -250,7 +250,7 @@ class ConfigSchemaTest {
     @Test
     fun `non-class root serializes and generates schema without injecting header properties`() {
         val store = InMemoryConfigStore(name = "list.json")
-        val handle = ConfigManager.load(
+        val handle = ConfigEngine.load(
             store = store,
             default = { listOf("alpha", "beta") },
             codec = JsonConfigCodec(),

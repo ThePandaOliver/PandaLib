@@ -1,6 +1,6 @@
 package dev.pandasystems.pandalib.config.codecs
 
-import dev.pandasystems.pandalib.config.ConfigManager
+import dev.pandasystems.pandalib.config.ConfigEngine
 import dev.pandasystems.pandalib.config.schema.CommentMode
 import dev.pandasystems.pandalib.config.schema.ConfigSchema
 import dev.pandasystems.pandalib.config.store.InMemoryConfigStore
@@ -74,14 +74,14 @@ class ConfigCodecTest {
 
         commentCodecs.forEach { codec ->
             val autoWithSchema = InMemoryConfigStore()
-            ConfigManager.load(autoWithSchema, default = { CodecConfig() }, codec = codec)
+            ConfigEngine.load(autoWithSchema, default = { CodecConfig() }, codec = codec)
             val autoText = autoWithSchema.read().decodeToString()
             val autoSchema = autoWithSchema.schemaContent!!.decodeToString()
             assertFalse(autoText.contains("Top-level setting"), "${codec.formatName} AUTO with schema should omit inline")
             assertTrue(autoSchema.contains("Top-level setting"), "${codec.formatName} AUTO with schema should describe")
 
             val autoWithoutSchema = InMemoryConfigStore()
-            ConfigManager.load(
+            ConfigEngine.load(
                 autoWithoutSchema,
                 default = { CodecConfig() },
                 codec = codec,
@@ -93,7 +93,7 @@ class ConfigCodecTest {
             assertTrue(inlineText.contains("second comment line"), "${codec.formatName} AUTO without schema")
 
             val bothStore = InMemoryConfigStore()
-            ConfigManager.load(
+            ConfigEngine.load(
                 bothStore,
                 default = { CodecConfig() },
                 codec = codec,
@@ -103,7 +103,7 @@ class ConfigCodecTest {
             assertTrue(bothStore.schemaContent!!.decodeToString().contains("Top-level setting"), codec.formatName)
 
             val schemaOnlyNoSchema = InMemoryConfigStore()
-            ConfigManager.load(
+            ConfigEngine.load(
                 schemaOnlyNoSchema,
                 default = { CodecConfig() },
                 codec = codec,
@@ -113,7 +113,7 @@ class ConfigCodecTest {
             assertFalse(schemaOnlyNoSchema.read().decodeToString().contains("Top-level setting"), codec.formatName)
 
             val inlineOnlyWithSchema = InMemoryConfigStore()
-            ConfigManager.load(
+            ConfigEngine.load(
                 inlineOnlyWithSchema,
                 default = { CodecConfig() },
                 codec = codec,

@@ -1,15 +1,17 @@
-# Version 1.0.0
+# Changelog
+
+## [1.0.0]
 
 A ground-up modular rewrite of PandaLib featuring a standalone config engine with migrations, native multi-loader networking, an expanded cross-loader event system, and support for Minecraft 26.2.
 
-## Highlights
+### Highlights
 
 - **Modular architecture**: Split PandaLib into independent subprojects (`pandalib-config`, `pandalib-core`, and `pandalib-networking`) alongside the `pandalib` umbrella mod, allowing mods to depend on only what they need.
 - **Rewritten config engine**: Replaced `ConfigRegistry` and `ConfigObject` with a standalone, Minecraft-independent `ConfigEngine` supporting JSON, JSONC, TOML, and YAML, versioned migrations, automatic backups, and legacy config merging.
 - **Native multi-loader networking**: Replaced custom protocol mixins with native Fabric Networking API and NeoForge payload registration for both Play and Configuration phases.
 - **Expanded core APIs**: Rebuilt the event system with dozens of new common and client events, and added cross-loader APIs for server/client commands, mod metadata, and config screen integration.
 
-## Configuration (`pandalib-config`)
+### Configuration (`pandalib-config`)
 
 - **Engine & spec model**: Replaced `ConfigRegistry` and `ConfigObject` with `ConfigEngine`, `ConfigSpec`, `LegacyConfigSpec`, `ConfigHandle`, `LoadedConfigs`, and `ConfigStore` (`FileConfigStore` with atomic writes and backups, plus `InMemoryConfigStore`).
 - **Multi-format codecs**: Added built-in `ConfigCodec` implementations for JSON, JSONC, TOML (`tomlkt`), and YAML (`kaml`).
@@ -17,14 +19,14 @@ A ground-up modular rewrite of PandaLib featuring a standalone config engine wit
 - **Legacy ancestry & merging**: Added `LegacyConfigSpec`, `from(...)`, and `merge(...)` to migrate old config files or combine multiple legacy configs into a new spec.
 - **Removed built-in config sync**: Removed `ConfigSynchronizer`, `ClientConfigSynchronizer`, and config sync payloads so `pandalib-config` remains standalone and loader-agnostic.
 
-## Networking (`pandalib-networking`)
+### Networking (`pandalib-networking`)
 
 - **Native loader backends**: Replaced custom protocol mixins (`ClientboundPLPayloadPacket`, `ServerboundPLPayloadPacket`, `PayloadCodecRegistry`, and login/status/bundle protocol mixins) with native Fabric and NeoForge networking backends.
 - **Play & configuration phases**: Introduced `PlayNetworkManager` / `ClientPlayNetworking` and `ConfigurationNetworkManager` / `ClientConfigurationNetworking` for `NetworkPhase.PLAY` and `NetworkPhase.CONFIGURATION`.
 - **Packet types & codecs**: Added `PacketType<T>` (with `Identifier`, `PacketDirection`, `PacketCodec<T>`, and `NetworkPhase`), `KotlinxPacketCodec`, and `CborPacketCodec`.
 - **Context-based handlers**: Added `PlayPacketContext` and `ConfigurationPacketContext` with `reply(...)`, `NetworkExecutor`, and `broadcast(...)` with `PlayerFilter`.
 
-## Core APIs (`pandalib-core`)
+### Core APIs (`pandalib-core`)
 
 - **Rewritten event system**: Rebuilt around context-based `Event<T>` with `EventPriority`, `Cancellable`, unsubscribable `Subscription`, `platformEvent`, and `StickyEvent`.
 - **New common & server events**: Added `BlockEvents`, `CommonLifecycleEvents`, `CreativeTabEvents`, `EntityAttributeEvents`, `EntityTrackingEvents`, `ExplosionEvents`, `ItemComponentEvents`, `ModLifecycleEvents`, `PlayerInteractionEvents`, `PlayerMiningEvents`, `PlayerTickEvents`, `ReloadListenerEvents`, `ServerChunkEvents`, `ServerConfigurationEvents`, `ServerEntityEvents`, `ServerLevelEvents`, `ServerLifecycleEvents`, `ServerLivingEntityEvents`, `ServerPlayerEvents`, and `ServerTickEvents`.
@@ -34,7 +36,7 @@ A ground-up modular rewrite of PandaLib featuring a standalone config engine wit
 - **Registries & rendering**: Replaced `DeferredRegister` / `Registries` with `DeferredRegistry.create(...)` and `DeferredObject<T>` with `finalizeRegistration()`, updated `RendererRegistry` for `BlockEntityRenderState`, and replaced `ResourceLoaderRegistry` with reload listener events.
 - **Runtime & platform utilities**: Replaced `GameEnvironment`, `ModLoader`, and `GamePaths` with `MinecraftRuntime`, `MinecraftPaths`, `ServerLifecycle`, `ClientLifecycle`, `Identifier`, and conditional helpers (`client { }`, `server { }`, `host { }`).
 
-## Technical & Platform Updates
+### Technical & Platform Updates
 
 - Updated to **Minecraft 26.2** (Java 25).
 - Updated dependencies:

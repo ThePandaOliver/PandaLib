@@ -3,13 +3,12 @@ package dev.pandasystems.pandalib.core.command
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.Vec2
 import net.minecraft.world.phys.Vec3
 
-interface ClientCommandSource : SharedSuggestionProvider {
+interface ClientCommandSource {
 	val client: Minecraft
 	val player: LocalPlayer
 	val level: ClientLevel

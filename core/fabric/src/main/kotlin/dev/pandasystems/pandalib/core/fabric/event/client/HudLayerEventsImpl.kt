@@ -65,7 +65,7 @@ internal object HudLayerEventsImpl {
 		registerLayersEvent.dispatchOnce(RegisterHudLayersEventContext(registrar))
 	}
 
-	private fun HudLayer.toFabric(): HudElement = HudElement { graphics, deltaTracker ->
-		render(graphics, deltaTracker)
+	private fun HudLayer.toFabric(): HudElement = HudElement { graphics ->
+		render(graphics, graphics.deltaTracker())
 	}
 }

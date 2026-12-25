@@ -13,15 +13,29 @@ import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.entity.player.PlayerEvent
 
 internal object ServerPlayerEventsImpl {
-	val playerServerJoin: Event<ServerPlayerConnectionEventContext> = NeoForge.EVENT_BUS.bindEvent(
-		convertToCtx = { ServerPlayerConnectionEventContext(it.entity) },
-		convertFromCtx = { PlayerEvent.PlayerLoggedInEvent(it.player) }
-	)
+	val playerServerJoin: Event<ServerPlayerConnectionEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<PlayerEvent.PlayerLoggedInEvent, ServerPlayerConnectionEventContext>(
+			convertToCtx = { event ->
+				val player = event.entity as? ServerPlayer ?: return@bindFilteredEvent null
+				ServerPlayerConnectionEventContext(player)
+			},
+			onInvoke = { ctx ->
+				(ctx.player as? ServerPlayer)?.let { NeoForge.EVENT_BUS.post(PlayerEvent.PlayerLoggedInEvent(it)) }
+				ctx
+			}
+		)
 
-	val playerServerLeave: Event<ServerPlayerConnectionEventContext> = NeoForge.EVENT_BUS.bindEvent(
-		convertToCtx = { ServerPlayerConnectionEventContext(it.entity) },
-		convertFromCtx = { PlayerEvent.PlayerLoggedOutEvent(it.player) }
-	)
+	val playerServerLeave: Event<ServerPlayerConnectionEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<PlayerEvent.PlayerLoggedOutEvent, ServerPlayerConnectionEventContext>(
+			convertToCtx = { event ->
+				val player = event.entity as? ServerPlayer ?: return@bindFilteredEvent null
+				ServerPlayerConnectionEventContext(player)
+			},
+			onInvoke = { ctx ->
+				(ctx.player as? ServerPlayer)?.let { NeoForge.EVENT_BUS.post(PlayerEvent.PlayerLoggedOutEvent(it)) }
+				ctx
+			}
+		)
 
 	val playerServerClone: Event<ServerPlayerCloneEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<PlayerEvent.Clone, ServerPlayerCloneEventContext>(
@@ -40,10 +54,17 @@ internal object ServerPlayerEventsImpl {
 			}
 		)
 
-	val playerServerAfterRespawn: Event<ServerPlayerRespawnEventContext> = NeoForge.EVENT_BUS.bindEvent(
-		convertToCtx = { ServerPlayerRespawnEventContextForge(it.entity) },
-		convertFromCtx = { PlayerEvent.PlayerRespawnEvent(it.player, false) }
-	)
+	val playerServerAfterRespawn: Event<ServerPlayerRespawnEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<PlayerEvent.PlayerRespawnEvent, ServerPlayerRespawnEventContext>(
+			convertToCtx = { event ->
+				val player = event.entity as? ServerPlayer ?: return@bindFilteredEvent null
+				ServerPlayerRespawnEventContextForge(player)
+			},
+			onInvoke = { ctx ->
+				(ctx.player as? ServerPlayer)?.let { NeoForge.EVENT_BUS.post(PlayerEvent.PlayerRespawnEvent(it, false)) }
+				ctx
+			}
+		)
 
 	val playerServerChangeDimension: Event<ServerPlayerChangeDimensionEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<PlayerEvent.PlayerChangedDimensionEvent, ServerPlayerChangeDimensionEventContext>(

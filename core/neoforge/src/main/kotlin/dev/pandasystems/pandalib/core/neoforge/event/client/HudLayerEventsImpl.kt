@@ -7,14 +7,14 @@ import dev.pandasystems.pandalib.core.event.client.RegisterHudLayersEventContext
 import dev.pandasystems.pandalib.core.event.client.VanillaHudLayer
 import dev.pandasystems.pandalib.core.event.event
 import dev.pandasystems.pandalib.core.handles.Identifier
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent
-import net.neoforged.neoforge.client.gui.GuiLayer
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent
+import net.neoforged.neoforge.client.gui.HudLayer as NeoForgeHudLayer
+import net.neoforged.neoforge.client.gui.VanillaHudLayers
 
 internal object HudLayerEventsImpl {
 	val registerLayers: Event<RegisterHudLayersEventContext> = event()
 
-	internal fun onRegisterGuiLayers(event: RegisterGuiLayersEvent) {
+	internal fun onRegisterGuiLayers(event: RegisterHudLayersEvent) {
 		registerLayers.invoke(
 			RegisterHudLayersEventContext(
 				object : HudLayerRegistrar {
@@ -35,34 +35,34 @@ internal object HudLayerEventsImpl {
 					}
 
 					override fun resolveAnchor(layer: VanillaHudLayer): Identifier = when (layer) {
-						VanillaHudLayer.MISC_OVERLAYS -> VanillaGuiLayers.CAMERA_OVERLAYS
-						VanillaHudLayer.CROSSHAIR -> VanillaGuiLayers.CROSSHAIR
-						VanillaHudLayer.HOTBAR -> VanillaGuiLayers.HOTBAR
-						VanillaHudLayer.HEALTH -> VanillaGuiLayers.PLAYER_HEALTH
-						VanillaHudLayer.ARMOR -> VanillaGuiLayers.ARMOR_LEVEL
-						VanillaHudLayer.FOOD -> VanillaGuiLayers.FOOD_LEVEL
-						VanillaHudLayer.AIR -> VanillaGuiLayers.AIR_LEVEL
-						VanillaHudLayer.MOUNT_HEALTH -> VanillaGuiLayers.VEHICLE_HEALTH
-						VanillaHudLayer.EXPERIENCE_LEVEL -> VanillaGuiLayers.EXPERIENCE_LEVEL
-						VanillaHudLayer.HELD_ITEM_TOOLTIP -> VanillaGuiLayers.SELECTED_ITEM_NAME
-						VanillaHudLayer.SPECTATOR_TOOLTIP -> VanillaGuiLayers.SPECTATOR_TOOLTIP
-						VanillaHudLayer.MOB_EFFECTS -> VanillaGuiLayers.EFFECTS
-						VanillaHudLayer.BOSS_BAR -> VanillaGuiLayers.BOSS_OVERLAY
-						VanillaHudLayer.SLEEP -> VanillaGuiLayers.SLEEP_OVERLAY
-						VanillaHudLayer.DEMO_OVERLAY -> VanillaGuiLayers.DEMO_OVERLAY
-						VanillaHudLayer.SCOREBOARD -> VanillaGuiLayers.SCOREBOARD_SIDEBAR
-						VanillaHudLayer.OVERLAY_MESSAGE -> VanillaGuiLayers.OVERLAY_MESSAGE
-						VanillaHudLayer.TITLE -> VanillaGuiLayers.TITLE
-						VanillaHudLayer.CHAT -> VanillaGuiLayers.CHAT
-						VanillaHudLayer.PLAYER_LIST -> VanillaGuiLayers.TAB_LIST
-						VanillaHudLayer.SUBTITLES -> VanillaGuiLayers.SUBTITLE_OVERLAY
+						VanillaHudLayer.MISC_OVERLAYS -> VanillaHudLayers.CAMERA_OVERLAYS
+						VanillaHudLayer.CROSSHAIR -> VanillaHudLayers.CROSSHAIR
+						VanillaHudLayer.HOTBAR -> VanillaHudLayers.HOTBAR
+						VanillaHudLayer.HEALTH -> VanillaHudLayers.PLAYER_HEALTH
+						VanillaHudLayer.ARMOR -> VanillaHudLayers.ARMOR_LEVEL
+						VanillaHudLayer.FOOD -> VanillaHudLayers.FOOD_LEVEL
+						VanillaHudLayer.AIR -> VanillaHudLayers.AIR_LEVEL
+						VanillaHudLayer.MOUNT_HEALTH -> VanillaHudLayers.VEHICLE_HEALTH
+						VanillaHudLayer.EXPERIENCE_LEVEL -> VanillaHudLayers.EXPERIENCE_LEVEL
+						VanillaHudLayer.HELD_ITEM_TOOLTIP -> VanillaHudLayers.SELECTED_ITEM_NAME
+						VanillaHudLayer.SPECTATOR_TOOLTIP -> VanillaHudLayers.SPECTATOR_TOOLTIP
+						VanillaHudLayer.MOB_EFFECTS -> VanillaHudLayers.EFFECTS
+						VanillaHudLayer.BOSS_BAR -> VanillaHudLayers.BOSS_OVERLAY
+						VanillaHudLayer.SLEEP -> VanillaHudLayers.SLEEP_OVERLAY
+						VanillaHudLayer.DEMO_OVERLAY -> VanillaHudLayers.DEMO_OVERLAY
+						VanillaHudLayer.SCOREBOARD -> VanillaHudLayers.SCOREBOARD_SIDEBAR
+						VanillaHudLayer.OVERLAY_MESSAGE -> VanillaHudLayers.OVERLAY_MESSAGE
+						VanillaHudLayer.TITLE -> VanillaHudLayers.TITLE
+						VanillaHudLayer.CHAT -> VanillaHudLayers.CHAT
+						VanillaHudLayer.PLAYER_LIST -> VanillaHudLayers.TAB_LIST
+						VanillaHudLayer.SUBTITLES -> VanillaHudLayers.SUBTITLE_OVERLAY
 					}
 				}
 			)
 		)
 	}
 
-	private fun HudLayer.toNeoForge(): GuiLayer = GuiLayer { graphics, deltaTracker ->
-		render(graphics, deltaTracker)
+	private fun HudLayer.toNeoForge(): NeoForgeHudLayer = NeoForgeHudLayer { graphics ->
+		render(graphics, graphics.deltaTracker())
 	}
 }

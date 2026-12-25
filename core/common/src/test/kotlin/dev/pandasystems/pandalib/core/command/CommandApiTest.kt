@@ -16,22 +16,11 @@ import net.minecraft.client.player.LocalPlayer
 import net.minecraft.commands.CommandBuildContext
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
-import net.minecraft.core.Registry
-import net.minecraft.core.RegistryAccess
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
-import net.minecraft.resources.ResourceKey
-import net.minecraft.server.permissions.PermissionSet
 import net.minecraft.world.entity.Entity
-import net.minecraft.world.flag.FeatureFlagSet
-import net.minecraft.world.flag.FeatureFlags
-import net.minecraft.world.level.Level
 import net.minecraft.world.phys.Vec2
 import net.minecraft.world.phys.Vec3
 import java.lang.reflect.Proxy
-import java.util.concurrent.CompletableFuture
-import java.util.stream.Stream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -69,25 +58,6 @@ class CommandApiTest {
 		override fun sendError(message: Component) {
 			target.errors += message.string
 		}
-
-		override fun getOnlinePlayerNames(): Collection<String> = listOf("Alice", "Bob")
-		override fun getAllTeams(): Collection<String> = emptyList()
-		override fun getAvailableSounds(): Stream<Identifier> = Stream.empty()
-		override fun customSuggestion(context: com.mojang.brigadier.context.CommandContext<*>): CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> =
-			com.mojang.brigadier.suggestion.Suggestions.empty()
-
-		override fun levels(): Set<ResourceKey<Level>> = emptySet()
-		override fun registryAccess(): RegistryAccess = RegistryAccess.EMPTY
-		override fun enabledFeatures(): FeatureFlagSet = FeatureFlags.DEFAULT_FLAGS
-		override fun suggestRegistryElements(
-			key: ResourceKey<out Registry<*>>,
-			elements: SharedSuggestionProvider.ElementSuggestionType,
-			builder: com.mojang.brigadier.suggestion.SuggestionsBuilder,
-			context: com.mojang.brigadier.context.CommandContext<*>
-		): CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> =
-			com.mojang.brigadier.suggestion.Suggestions.empty()
-
-		override fun permissions(): PermissionSet = PermissionSet.NO_PERMISSIONS
 	}
 
 	@Test
@@ -133,8 +103,10 @@ class CommandApiTest {
 				.requires { it.isAttended }
 				.then(
 					ClientCommands.argument("mode", StringArgumentType.word())
-						.suggests { ctx, builder ->
-							SharedSuggestionProvider.suggest(ctx.source.onlinePlayerNames, builder)
+						.suggests { _, builder ->
+							builder.suggest("Alice")
+							builder.suggest("Bob")
+							builder.buildFuture()
 						}
 						.executes { ctx ->
 							ctx.source.sendError(Component.literal("Chosen: ${ctx.getArgument<String>("mode")}"))

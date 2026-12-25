@@ -43,14 +43,14 @@ import dev.pandasystems.pandalib.core.neoforge.mod.NeoForgeModConfigScreenPlatfo
 import dev.pandasystems.pandalib.core.platform.ClientEventPlatform
 import dev.pandasystems.pandalib.core.platform.CoreClientPlatform
 import net.minecraft.client.Minecraft
+import net.minecraft.client.core.registries.ClientRegistries
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.commands.CommandSourceStack
-import net.minecraft.commands.SharedSuggestionProvider
-import net.minecraft.core.HolderLookup
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
@@ -58,9 +58,9 @@ import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.phys.Vec2
 import net.minecraft.world.phys.Vec3
-import net.neoforged.neoforge.client.event.EntityRenderersEvent
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent
 import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.registries.RegisterEvent
 import java.util.function.Supplier
 
 @AutoService(CoreClientPlatform::class)
@@ -150,8 +150,10 @@ class NeoForgeCoreClientPlatform : CoreClientPlatform {
 		type: Supplier<out EntityType<out T>>,
 		provider: EntityRendererProvider<T>,
 	) {
-		enqueue { event ->
-			event.registerEntityRenderer(type.get(), provider)
+		enqueueEntity { helper ->
+			val entityType = type.get()
+			val key = BuiltInRegistries.ENTITY_TYPE.getKey(entityType)
+			helper.register(key, provider)
 		}
 	}
 
@@ -159,14 +161,17 @@ class NeoForgeCoreClientPlatform : CoreClientPlatform {
 		type: Supplier<out BlockEntityType<out T>>,
 		provider: BlockEntityRendererProvider<T, S>,
 	) {
-		enqueue { event ->
-			event.registerBlockEntityRenderer(type.get(), provider)
+		enqueueBlockEntity { helper ->
+			val blockEntityType = type.get()
+			val key = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntityType)
+				?: error("Unregistered block entity type: $blockEntityType")
+			helper.register(key, provider)
 		}
 	}
 
 	private class NeoForgeClientCommandSourceAdapter(
 		val delegate: CommandSourceStack,
-	) : ClientCommandSource, SharedSuggestionProvider by delegate {
+	) : ClientCommandSource {
 		override val client: Minecraft get() = Minecraft.getInstance()
 		override val player: LocalPlayer
 			get() = (delegate.entity as? LocalPlayer)
@@ -188,37 +193,36 @@ class NeoForgeCoreClientPlatform : CoreClientPlatform {
 		override fun sendError(message: Component) {
 			delegate.sendFailure(message)
 		}
-
-		override fun getCustomTabSuggestions(): Collection<String> = delegate.customTabSuggestions
-		override fun getSelectedEntities(): Collection<String> = delegate.selectedEntities
-		override fun getRelevantCoordinates(): Collection<SharedSuggestionProvider.TextCoordinates> =
-			delegate.relevantCoordinates
-
-		override fun getAbsoluteCoordinates(): Collection<SharedSuggestionProvider.TextCoordinates> =
-			delegate.absoluteCoordinates
-
-		override fun suggestRegistryElements(
-			registry: HolderLookup<*>,
-			elements: SharedSuggestionProvider.ElementSuggestionType,
-			builder: SuggestionsBuilder,
-		) {
-			delegate.suggestRegistryElements(registry, elements, builder)
-		}
 	}
 
 	companion object {
-		private val queuedActions = mutableListOf<(EntityRenderersEvent.RegisterRenderers) -> Unit>()
+		private val queuedEntityRenderers = mutableListOf<(RegisterEvent.RegisterHelper<EntityRendererProvider<*>>) -> Unit>()
+		private val queuedBlockEntityRenderers = mutableListOf<(RegisterEvent.RegisterHelper<BlockEntityRendererProvider<*, *>>) -> Unit>()
 
-		private fun enqueue(action: (EntityRenderersEvent.RegisterRenderers) -> Unit) {
-			synchronized(queuedActions) {
-				queuedActions.add(action)
+		private fun enqueueEntity(action: (RegisterEvent.RegisterHelper<EntityRendererProvider<*>>) -> Unit) {
+			synchronized(queuedEntityRenderers) {
+				queuedEntityRenderers.add(action)
 			}
 		}
 
-		internal fun onRegisterRenderers(event: EntityRenderersEvent.RegisterRenderers) {
-			synchronized(queuedActions) {
-				queuedActions.forEach { it(event) }
-				queuedActions.clear()
+		private fun enqueueBlockEntity(action: (RegisterEvent.RegisterHelper<BlockEntityRendererProvider<*, *>>) -> Unit) {
+			synchronized(queuedBlockEntityRenderers) {
+				queuedBlockEntityRenderers.add(action)
+			}
+		}
+
+		internal fun onRegisterRenderers(event: RegisterEvent) {
+			event.register(ClientRegistries.ENTITY_RENDERER) { helper ->
+				synchronized(queuedEntityRenderers) {
+					queuedEntityRenderers.forEach { it(helper) }
+					queuedEntityRenderers.clear()
+				}
+			}
+			event.register(ClientRegistries.BLOCK_ENTITY_RENDERER) { helper ->
+				synchronized(queuedBlockEntityRenderers) {
+					queuedBlockEntityRenderers.forEach { it(helper) }
+					queuedBlockEntityRenderers.clear()
+				}
 			}
 		}
 	}

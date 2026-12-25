@@ -2,16 +2,23 @@ package dev.pandasystems.pandalib.core.mod.client
 
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.textures.FilterMode
+import com.mojang.renderpearl.api.textures.FilterMode
 import dev.pandasystems.pandalib.core.handles.Identifier
 import dev.pandasystems.pandalib.core.logger
 import dev.pandasystems.pandalib.core.mod.ModImage
 import dev.pandasystems.pandalib.core.mod.ModInfo
 import dev.pandasystems.pandalib.core.modId
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.DynamicTexture
+import net.minecraft.client.renderer.texture.MipmapStrategy
+import net.minecraft.client.renderer.texture.TextureContents
+import net.minecraft.client.renderer.texture.TextureProvider
+import net.minecraft.client.renderer.texture.TextureResources
+import net.minecraft.client.resources.metadata.texture.TextureMetadataSection
+import net.minecraft.server.packs.resources.ResourceManager
 import java.io.IOException
+import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 
 data class ModImageTexture(
 	val textureId: Identifier,
@@ -43,7 +50,7 @@ object ModImages {
 	}
 
 	/**
-	 * Loads a [ModImage] and registers it as a [DynamicTexture] with Minecraft's [TextureManager].
+	 * Loads a [ModImage] and registers it as a texture provider with Minecraft's [TextureManager].
 	 */
 	@JvmStatic
 	fun registerTexture(textureId: Identifier, image: ModImage): ModImageTexture? {
@@ -52,16 +59,34 @@ object ModImages {
 		val height = nativeImage.height
 		val blur = image.blur
 
-		val texture = object : DynamicTexture(textureId::toString, nativeImage) {
-			override fun upload() {
-				sampler = RenderSystem.getSamplerCache().getClampToEdge(
+		val initialImage = AtomicReference<NativeImage?>(nativeImage)
+		val provider = object : TextureProvider<TextureContents, TextureResources> {
+			override fun prepareState(resourceManager: ResourceManager, identifier: Identifier): TextureContents {
+				val img = initialImage.getAndSet(null)
+					?: loadNativeImage(image)
+					?: return TextureContents.createMissing()
+				return TextureContents(img, TextureMetadataSection(blur, true, MipmapStrategy.AUTO, 0.0f))
+			}
+
+			override fun missingState(): TextureContents = TextureContents.createMissing()
+
+			override fun createTexture(state: TextureContents, identifier: Identifier): TextureResources {
+				val sampler = RenderSystem.getSamplerCache().getClampToEdge(
 					if (blur) FilterMode.LINEAR else FilterMode.NEAREST
 				)
-				super.upload()
+				return TextureResources.from2dImage(identifier::toString, state.image(), sampler)
+			}
+
+			override fun dumpContents(identifier: Identifier, outputDirectory: Path, texture: TextureResources) {
+				texture.dumpContents(identifier, outputDirectory)
+			}
+
+			override fun releaseTexture(texture: TextureResources) {
+				texture.close()
 			}
 		}
 
-		Minecraft.getInstance().textureManager.register(textureId, texture)
+		Minecraft.getInstance().textureManager.registerProvider(textureId, provider)
 		return ModImageTexture(
 			textureId = textureId,
 			width = width,

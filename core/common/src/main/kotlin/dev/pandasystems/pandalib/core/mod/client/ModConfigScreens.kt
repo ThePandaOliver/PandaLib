@@ -40,10 +40,10 @@ object ModConfigScreens {
 	@JvmOverloads
 	fun openConfigScreen(
 		modId: String,
-		parent: Screen? = Minecraft.getInstance().gui.screen(),
+		parent: Screen? = Minecraft.getInstance().screen,
 	): Boolean {
 		val screen = createConfigScreen(modId, parent) ?: return false
-		Minecraft.getInstance().gui.setScreen(screen)
+		Minecraft.getInstance().setScreen(screen)
 		return true
 	}
 
@@ -61,5 +61,5 @@ val ModInfo.hasConfigScreen: Boolean
 fun ModInfo.createConfigScreen(parent: Screen? = null): Screen? =
 	ModConfigScreens.createConfigScreen(id, parent)
 
-fun ModInfo.openConfigScreen(parent: Screen? = Minecraft.getInstance().gui.screen()): Boolean =
+fun ModInfo.openConfigScreen(parent: Screen? = Minecraft.getInstance().screen): Boolean =
 	ModConfigScreens.openConfigScreen(id, parent)

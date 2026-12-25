@@ -169,7 +169,7 @@ class FabricCoreClientPlatform : CoreClientPlatform {
 		override val entity: Entity get() = delegate.entity
 		override val position: Vec3 get() = delegate.position
 		override val rotation: Vec2 get() = delegate.rotation
-		override val isAttended: Boolean get() = delegate.attended()
+		override val isAttended: Boolean get() = true
 
 		override fun sendFeedback(message: Component) = delegate.sendFeedback(message)
 		override fun sendError(message: Component) = delegate.sendError(message)

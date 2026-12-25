@@ -47,33 +47,33 @@ loom {
 	runs {
 		named("client") {
 			client()
-			configName = "Fabric Client"
+			displayName = "Fabric Client"
 			ideConfigFolder = "Fabric"
-			ideConfigGenerated(true)
-			runDir("../../.runs/client")
+			generateRunConfig = true
+			runDirectory = rootProject.file(".runs/client")
 		}
 		named("server") {
 			server()
-			configName = "Fabric Server"
+			displayName = "Fabric Server"
 			ideConfigFolder = "Fabric"
-			ideConfigGenerated(true)
-			runDir("../../.runs/server")
+			generateRunConfig = true
+			runDirectory = rootProject.file(".runs/server")
 		}
 		create("testmodClient") {
 			client()
-			source(testmod)
-			configName = "Test Fabric Client"
+			sourceSet = "testmod"
+			displayName = "Test Fabric Client"
 			ideConfigFolder = "Test Fabric"
-			ideConfigGenerated(true)
-			runDir("../../.runs/client")
+			generateRunConfig = true
+			runDirectory = rootProject.file(".runs/client")
 		}
 		create("testmodServer") {
 			server()
-			source(testmod)
-			configName = "Test Fabric Server"
+			sourceSet = "testmod"
+			displayName = "Test Fabric Server"
 			ideConfigFolder = "Test Fabric"
-			ideConfigGenerated(true)
-			runDir("../../.runs/server")
+			generateRunConfig = true
+			runDirectory = rootProject.file(".runs/server")
 		}
 	}
 }
@@ -97,3 +97,4 @@ tasks.processResources {
 }
 
 configurePandaPublishing("pandalib-fabric")
+configureModPublish("fabric")

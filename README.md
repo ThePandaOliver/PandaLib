@@ -7,6 +7,14 @@
 >
 > [![Fabric API](https://img.shields.io/badge/Fabric%20API-REQUIRED%20for%20Fabric-1?style=for-the-badge&labelColor=black&color=gold)](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
 
+<!-- only:curseforge
+Also available on [Modrinth](https://modrinth.com/mod/pandalib)!
+-->
+
+<!-- only:modrinth
+Also available on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/pandalib)!
+-->
+
 ## About:
 
 PandaLib is a library mod for Minecraft that provides various APIs and utilities to simplify mod development.
@@ -64,6 +72,16 @@ Support moves from **Current** → **Stable** → **Maintenance** as newer game 
 > [![Partner Banner](https://github.com/ThePandaOliver/ThePandaOliver/blob/main/assets_for_readme/Support/kinetic_hosting_banner.png?raw=true)](https://billing.kinetichosting.com/aff.php?aff=476)
 >
 > Every purchased server via my [affiliate link](https://billing.kinetichosting.com/aff.php?aff=476) will help support me and my work.
+
+<!-- exclude:modrinth,curseforge -->
+## Building from Source
+
+```bash
+./gradlew build
+```
+
+Built JARs are collected under `build/libs/pandalib/`.
+<!-- end:exclude -->
 
 ## License
 

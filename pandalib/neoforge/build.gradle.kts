@@ -97,6 +97,7 @@ dependencies {
 	jarJar(project(":pandalib-config"))
 	jarJar(project(":pandalib-core-neoforge"))
 	jarJar(project(":pandalib-networking-neoforge"))
+	jarJar(libs.bundles.runtime.jvm)
 
 	"testmodImplementation"(sourceSets["main"].output)
 	"testmodImplementation"(umbrellaCommonTestmod.output)

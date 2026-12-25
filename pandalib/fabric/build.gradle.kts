@@ -38,6 +38,7 @@ dependencies {
 	"include"(project(":pandalib-config"))
 	"include"(project(":pandalib-core-fabric"))
 	"include"(project(":pandalib-networking-fabric"))
+	"include"(libs.bundles.runtime.jvm)
 
 	"testmodImplementation"(sourceSets["main"].output)
 	"testmodImplementation"(umbrellaCommonTestmod.output)

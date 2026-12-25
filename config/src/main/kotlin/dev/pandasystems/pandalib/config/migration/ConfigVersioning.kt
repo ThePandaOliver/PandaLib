@@ -1,7 +1,6 @@
 package dev.pandasystems.pandalib.config.migration
 
 import dev.pandasystems.pandalib.config.codecs.internalDocumentJson
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.encoding.CompositeDecoder
@@ -21,7 +20,6 @@ internal data class MigrationExecutionResult<T>(
     val executedSteps: List<Pair<Int, Int>>,
 )
 
-@OptIn(ExperimentalSerializationApi::class)
 internal fun <T> resolveVersioning(
     serializer: KSerializer<T>,
     explicitVersion: Int?,

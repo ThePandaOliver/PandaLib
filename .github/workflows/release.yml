@@ -32,7 +32,7 @@ on:
         type: boolean
         default: true
       force_branches:
-        description: "Optional: space-separated branches to force (or 'all'), ignoring existing tags"
+        description: "Branches to run (e.g. 'mc/1.20.1', 'master mc/1.21.1', or 'all'). Blank = auto-detect"
         type: string
         default: ""
 

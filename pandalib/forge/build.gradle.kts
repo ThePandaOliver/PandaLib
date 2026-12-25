@@ -97,6 +97,10 @@ dependencies {
 	jarJar(project(":pandalib-config"))
 	jarJar(project(":pandalib-core-forge"))
 	jarJar(project(":pandalib-networking-forge"))
+	jarJar(libs.bundles.runtime.jvm)
+
+	additionalRuntimeClasspath(project(":pandalib-config"))
+	additionalRuntimeClasspath(libs.bundles.runtime.jvm)
 
 	"testmodImplementation"(sourceSets["main"].output)
 	"testmodImplementation"(umbrellaCommonTestmod.output)

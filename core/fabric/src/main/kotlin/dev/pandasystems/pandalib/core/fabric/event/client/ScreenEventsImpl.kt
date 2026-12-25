@@ -29,8 +29,8 @@ internal object ScreenEventsImpl {
 						screen = screen,
 						width = scaledWidth,
 						height = scaledHeight,
-						widgetAdder = { widget -> Screens.getWidgets(screen).add(widget) },
-						widgetRemover = { widget -> Screens.getWidgets(screen).remove(widget) },
+						widgetAdder = { widget -> Screens.getButtons(screen).add(widget) },
+						widgetRemover = { widget -> Screens.getButtons(screen).remove(widget) },
 					)
 				)
 			}
@@ -49,8 +49,8 @@ internal object ScreenEventsImpl {
 						screen = screen,
 						width = scaledWidth,
 						height = scaledHeight,
-						widgetAdder = { widget -> Screens.getWidgets(screen).add(widget) },
-						widgetRemover = { widget -> Screens.getWidgets(screen).remove(widget) },
+						widgetAdder = { widget -> Screens.getButtons(screen).add(widget) },
+						widgetRemover = { widget -> Screens.getButtons(screen).remove(widget) },
 					)
 				)
 			}
@@ -81,13 +81,13 @@ internal object ScreenEventsImpl {
 		FabricScreenEvents.AFTER_INIT.register(
 			FabricEventPhases.SETUP,
 			FabricScreenEvents.AfterInit { _, screen, _, _ ->
-				FabricScreenEvents.beforeExtract(screen).register { targetScreen, graphics, mouseX, mouseY, tickDelta ->
+				FabricScreenEvents.beforeRender(screen).register { targetScreen, graphics, mouseX, mouseY, tickDelta ->
 					beforeRender.invoke(
 						ScreenRenderEventContext(targetScreen, graphics, mouseX, mouseY, tickDelta)
 					)
 				}
 
-				FabricScreenEvents.afterExtract(screen).register { targetScreen, graphics, mouseX, mouseY, tickDelta ->
+				FabricScreenEvents.afterRender(screen).register { targetScreen, graphics, mouseX, mouseY, tickDelta ->
 					afterRender.invoke(
 						ScreenRenderEventContext(targetScreen, graphics, mouseX, mouseY, tickDelta)
 					)
@@ -97,24 +97,20 @@ internal object ScreenEventsImpl {
 					close.invoke(ScreenCloseEventContext(targetScreen))
 				}
 
-				ScreenKeyboardEvents.allowKeyPress(screen).register { targetScreen, keyEvent ->
-					!keyPressed.invoke(ScreenKeyEventContext(targetScreen, keyEvent)).isCanceled
+				ScreenKeyboardEvents.allowKeyPress(screen).register { targetScreen, key, scancode, modifiers ->
+					!keyPressed.invoke(ScreenKeyEventContext(targetScreen, key, scancode, modifiers)).isCanceled
 				}
 
-				ScreenKeyboardEvents.allowKeyRelease(screen).register { targetScreen, keyEvent ->
-					!keyReleased.invoke(ScreenKeyEventContext(targetScreen, keyEvent)).isCanceled
+				ScreenKeyboardEvents.allowKeyRelease(screen).register { targetScreen, key, scancode, modifiers ->
+					!keyReleased.invoke(ScreenKeyEventContext(targetScreen, key, scancode, modifiers)).isCanceled
 				}
 
-				ScreenKeyboardEvents.allowCharType(screen).register { targetScreen, characterEvent ->
-					!charTyped.invoke(ScreenCharTypedEventContext(targetScreen, characterEvent)).isCanceled
+				ScreenMouseEvents.allowMouseClick(screen).register { targetScreen, mouseX, mouseY, button ->
+					!mouseClicked.invoke(ScreenMouseButtonEventContext(targetScreen, mouseX, mouseY, button)).isCanceled
 				}
 
-				ScreenMouseEvents.allowMouseClick(screen).register { targetScreen, mouseButtonEvent ->
-					!mouseClicked.invoke(ScreenMouseButtonEventContext(targetScreen, mouseButtonEvent)).isCanceled
-				}
-
-				ScreenMouseEvents.allowMouseRelease(screen).register { targetScreen, mouseButtonEvent ->
-					!mouseReleased.invoke(ScreenMouseButtonEventContext(targetScreen, mouseButtonEvent)).isCanceled
+				ScreenMouseEvents.allowMouseRelease(screen).register { targetScreen, mouseX, mouseY, button ->
+					!mouseReleased.invoke(ScreenMouseButtonEventContext(targetScreen, mouseX, mouseY, button)).isCanceled
 				}
 
 				ScreenMouseEvents.allowMouseScroll(screen).register { targetScreen, mouseX, mouseY, horizontalAmount, verticalAmount ->

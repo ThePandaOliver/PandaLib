@@ -3,7 +3,6 @@ package dev.pandasystems.pandalib.core.rendering
 import dev.pandasystems.pandalib.core.platform.CorePlatforms
 import dev.pandasystems.pandalib.core.registry.DeferredObject
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
@@ -32,9 +31,9 @@ object RendererRegistry {
     ) = CorePlatforms.client.registerEntityRenderer(Supplier(type), provider)
 
     @JvmStatic
-    fun <T : BlockEntity, S : BlockEntityRenderState> registerBlockEntityRenderer(
+    fun <T : BlockEntity> registerBlockEntityRenderer(
         type: Supplier<out BlockEntityType<out T>>,
-        provider: BlockEntityRendererProvider<T, S>,
+        provider: BlockEntityRendererProvider<T>,
     ) {
         if (type is DeferredObject<*>) {
             @Suppress("UNCHECKED_CAST")
@@ -45,8 +44,8 @@ object RendererRegistry {
     }
 
     @JvmSynthetic
-    fun <T : BlockEntity, S : BlockEntityRenderState> registerBlockEntityRenderer(
+    fun <T : BlockEntity> registerBlockEntityRenderer(
         type: () -> BlockEntityType<out T>,
-        provider: BlockEntityRendererProvider<T, S>,
+        provider: BlockEntityRendererProvider<T>,
     ) = CorePlatforms.client.registerBlockEntityRenderer(Supplier(type), provider)
 }

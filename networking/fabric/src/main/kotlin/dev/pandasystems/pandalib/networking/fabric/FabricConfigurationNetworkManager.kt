@@ -36,7 +36,7 @@ internal object FabricConfigurationNetworkManager {
 
         val payloadType = FabricPacketPayload.type(type.id)
         val payloadCodec = FabricPacketPayload.codec(payloadType)
-        PayloadTypeRegistry.clientboundConfiguration().register(payloadType, payloadCodec)
+        PayloadTypeRegistry.configurationS2C().register(payloadType, payloadCodec)
         packetTypes[type.id] = type
     }
 
@@ -56,11 +56,11 @@ internal object FabricConfigurationNetworkManager {
 
         val payloadType = FabricPacketPayload.type(type.id)
         val payloadCodec = FabricPacketPayload.codec(payloadType)
-        PayloadTypeRegistry.serverboundConfiguration().register(payloadType, payloadCodec)
+        PayloadTypeRegistry.configurationC2S().register(payloadType, payloadCodec)
         check(ServerConfigurationNetworking.registerGlobalReceiver(payloadType) { payload, context ->
             handler.handle(
                 ConfigurationPacketContextImpl(
-                    listener = context.packetListener(),
+                    listener = context.networkHandler(),
                     executor = { task -> context.server().execute(task) },
                 ),
                 type.codec.decode(payload.data),

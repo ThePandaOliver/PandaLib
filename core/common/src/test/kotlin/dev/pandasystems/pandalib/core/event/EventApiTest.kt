@@ -50,7 +50,6 @@ import dev.pandasystems.pandalib.core.platform.Services
 import dev.pandasystems.pandalib.core.registry.DeferredRegistry
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.core.Registry
 import net.minecraft.core.RegistryAccess
@@ -476,9 +475,9 @@ class EventApiTest {
 			provider: EntityRendererProvider<T>,
 		) = Unit
 
-		override fun <T : BlockEntity, S : BlockEntityRenderState> registerBlockEntityRenderer(
+		override fun <T : BlockEntity> registerBlockEntityRenderer(
 			type: Supplier<out BlockEntityType<out T>>,
-			provider: BlockEntityRendererProvider<T, S>,
+			provider: BlockEntityRendererProvider<T>,
 		) = Unit
 	}
 }

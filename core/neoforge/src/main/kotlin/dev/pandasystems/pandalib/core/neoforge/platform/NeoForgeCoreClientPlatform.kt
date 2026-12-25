@@ -46,11 +46,10 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.SharedSuggestionProvider
-import net.minecraft.core.HolderLookup
+import net.minecraft.core.Registry
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
@@ -155,9 +154,9 @@ class NeoForgeCoreClientPlatform : CoreClientPlatform {
 		}
 	}
 
-	override fun <T : BlockEntity, S : BlockEntityRenderState> registerBlockEntityRenderer(
+	override fun <T : BlockEntity> registerBlockEntityRenderer(
 		type: Supplier<out BlockEntityType<out T>>,
-		provider: BlockEntityRendererProvider<T, S>,
+		provider: BlockEntityRendererProvider<T>,
 	) {
 		enqueue { event ->
 			event.registerBlockEntityRenderer(type.get(), provider)
@@ -189,7 +188,6 @@ class NeoForgeCoreClientPlatform : CoreClientPlatform {
 			delegate.sendFailure(message)
 		}
 
-		override fun getCustomTabSuggestions(): Collection<String> = delegate.customTabSuggestions
 		override fun getSelectedEntities(): Collection<String> = delegate.selectedEntities
 		override fun getRelevantCoordinates(): Collection<SharedSuggestionProvider.TextCoordinates> =
 			delegate.relevantCoordinates
@@ -198,7 +196,7 @@ class NeoForgeCoreClientPlatform : CoreClientPlatform {
 			delegate.absoluteCoordinates
 
 		override fun suggestRegistryElements(
-			registry: HolderLookup<*>,
+			registry: Registry<*>,
 			elements: SharedSuggestionProvider.ElementSuggestionType,
 			builder: SuggestionsBuilder,
 		) {

@@ -31,9 +31,9 @@ dependencies {
 
 	api(project(":pandalib-config"))
 	api(project(":pandalib-core-common"))
-	api(project(":pandalib-core-fabric"))
+	api(project(":pandalib-core-fabric", configuration = "namedElements"))
 	api(project(":pandalib-networking-common"))
-	api(project(":pandalib-networking-fabric"))
+	api(project(":pandalib-networking-fabric", configuration = "namedElements"))
 
 	"include"(project(":pandalib-config"))
 	"include"(project(":pandalib-core-fabric"))

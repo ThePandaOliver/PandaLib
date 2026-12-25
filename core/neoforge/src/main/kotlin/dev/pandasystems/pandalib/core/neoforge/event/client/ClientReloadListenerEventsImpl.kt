@@ -6,21 +6,21 @@ import dev.pandasystems.pandalib.core.event.client.RegisterClientReloadListeners
 import dev.pandasystems.pandalib.core.event.event
 import dev.pandasystems.pandalib.core.handles.Identifier
 import net.minecraft.server.packs.resources.PreparableReloadListener
-import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent
 
 internal object ClientReloadListenerEventsImpl {
 	val registerClientListeners: Event<RegisterClientReloadListenersEventContext> = event()
 
-	internal fun onAddClientReloadListeners(event: AddClientReloadListenersEvent) {
+	internal fun onAddClientReloadListeners(event: RegisterClientReloadListenersEvent) {
 		registerClientListeners.invoke(
 			RegisterClientReloadListenersEventContext(
 				object : ClientReloadListenerRegistrar {
 					override fun register(id: Identifier, listener: PreparableReloadListener) {
-						event.addListener(id, listener)
+						event.registerReloadListener(listener)
 					}
 
 					override fun addDependency(first: Identifier, second: Identifier) {
-						event.addDependency(first, second)
+						// Listener ordering is not supported on NeoForge 1.21.1
 					}
 				}
 			)

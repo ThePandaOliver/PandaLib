@@ -44,16 +44,15 @@ import dev.pandasystems.pandalib.core.platform.ClientEventPlatform
 import dev.pandasystems.pandalib.core.platform.CoreClientPlatform
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.client.renderer.entity.EntityRendererProvider
-import net.minecraft.client.renderer.entity.EntityRenderers
 import net.minecraft.commands.SharedSuggestionProvider
-import net.minecraft.core.HolderLookup
+import net.minecraft.core.Registry
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
@@ -150,12 +149,12 @@ class FabricCoreClientPlatform : CoreClientPlatform {
 		type: Supplier<out EntityType<out T>>,
 		provider: EntityRendererProvider<T>,
 	) {
-		EntityRenderers.register(type.get(), provider)
+		EntityRendererRegistry.register(type.get(), provider)
 	}
 
-	override fun <T : BlockEntity, S : BlockEntityRenderState> registerBlockEntityRenderer(
+	override fun <T : BlockEntity> registerBlockEntityRenderer(
 		type: Supplier<out BlockEntityType<out T>>,
-		provider: BlockEntityRendererProvider<T, S>,
+		provider: BlockEntityRendererProvider<T>,
 	) {
 		BlockEntityRenderers.register(type.get(), provider)
 	}
@@ -165,7 +164,7 @@ class FabricCoreClientPlatform : CoreClientPlatform {
 	) : ClientCommandSource, SharedSuggestionProvider by delegate {
 		override val client: Minecraft get() = delegate.client
 		override val player: LocalPlayer get() = delegate.player
-		override val level: ClientLevel get() = delegate.level
+		override val level: ClientLevel get() = delegate.world
 		override val entity: Entity get() = delegate.entity
 		override val position: Vec3 get() = delegate.position
 		override val rotation: Vec2 get() = delegate.rotation
@@ -174,7 +173,6 @@ class FabricCoreClientPlatform : CoreClientPlatform {
 		override fun sendFeedback(message: Component) = delegate.sendFeedback(message)
 		override fun sendError(message: Component) = delegate.sendError(message)
 
-		override fun getCustomTabSuggestions(): Collection<String> = delegate.customTabSuggestions
 		override fun getSelectedEntities(): Collection<String> = delegate.selectedEntities
 		override fun getRelevantCoordinates(): Collection<SharedSuggestionProvider.TextCoordinates> =
 			delegate.relevantCoordinates
@@ -183,7 +181,7 @@ class FabricCoreClientPlatform : CoreClientPlatform {
 			delegate.absoluteCoordinates
 
 		override fun suggestRegistryElements(
-			registry: HolderLookup<*>,
+			registry: Registry<*>,
 			elements: SharedSuggestionProvider.ElementSuggestionType,
 			builder: SuggestionsBuilder,
 		) {

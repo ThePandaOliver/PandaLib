@@ -7,51 +7,49 @@ import dev.pandasystems.pandalib.core.event.client.HudLayerRegistrar
 import dev.pandasystems.pandalib.core.event.client.RegisterHudLayersEventContext
 import dev.pandasystems.pandalib.core.event.client.VanillaHudLayer
 import dev.pandasystems.pandalib.core.handles.Identifier
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal object HudLayerEventsImpl {
+	private data class RegisteredLayer(val id: Identifier, val layer: HudLayer)
+
+	private val layers = CopyOnWriteArrayList<RegisteredLayer>()
+	private val callbackRegistered = AtomicBoolean(false)
+
 	private val registrar = object : HudLayerRegistrar {
 		override fun addFirst(id: Identifier, layer: HudLayer) {
-			HudElementRegistry.addFirst(id, layer.toFabric())
+			ensureCallbackRegistered()
+			layers.add(0, RegisteredLayer(id, layer))
 		}
 
 		override fun addLast(id: Identifier, layer: HudLayer) {
-			HudElementRegistry.addLast(id, layer.toFabric())
+			ensureCallbackRegistered()
+			layers.add(RegisteredLayer(id, layer))
 		}
 
 		override fun addBefore(anchor: Identifier, id: Identifier, layer: HudLayer) {
-			HudElementRegistry.attachElementBefore(anchor, id, layer.toFabric())
+			ensureCallbackRegistered()
+			val index = layers.indexOfFirst { it.id == anchor }
+			if (index >= 0) {
+				layers.add(index, RegisteredLayer(id, layer))
+			} else {
+				layers.add(RegisteredLayer(id, layer))
+			}
 		}
 
 		override fun addAfter(anchor: Identifier, id: Identifier, layer: HudLayer) {
-			HudElementRegistry.attachElementAfter(anchor, id, layer.toFabric())
+			ensureCallbackRegistered()
+			val index = layers.indexOfFirst { it.id == anchor }
+			if (index >= 0) {
+				layers.add(index + 1, RegisteredLayer(id, layer))
+			} else {
+				layers.add(RegisteredLayer(id, layer))
+			}
 		}
 
-		override fun resolveAnchor(layer: VanillaHudLayer): Identifier = when (layer) {
-			VanillaHudLayer.MISC_OVERLAYS -> VanillaHudElements.MISC_OVERLAYS
-			VanillaHudLayer.CROSSHAIR -> VanillaHudElements.CROSSHAIR
-			VanillaHudLayer.HOTBAR -> VanillaHudElements.HOTBAR
-			VanillaHudLayer.HEALTH -> VanillaHudElements.HEALTH_BAR
-			VanillaHudLayer.ARMOR -> VanillaHudElements.ARMOR_BAR
-			VanillaHudLayer.FOOD -> VanillaHudElements.FOOD_BAR
-			VanillaHudLayer.AIR -> VanillaHudElements.AIR_BAR
-			VanillaHudLayer.MOUNT_HEALTH -> VanillaHudElements.MOUNT_HEALTH
-			VanillaHudLayer.EXPERIENCE_LEVEL -> VanillaHudElements.EXPERIENCE_LEVEL
-			VanillaHudLayer.HELD_ITEM_TOOLTIP -> VanillaHudElements.HELD_ITEM_TOOLTIP
-			VanillaHudLayer.SPECTATOR_TOOLTIP -> VanillaHudElements.SPECTATOR_TOOLTIP
-			VanillaHudLayer.MOB_EFFECTS -> VanillaHudElements.MOB_EFFECTS
-			VanillaHudLayer.BOSS_BAR -> VanillaHudElements.BOSS_BAR
-			VanillaHudLayer.SLEEP -> VanillaHudElements.SLEEP
-			VanillaHudLayer.DEMO_OVERLAY -> VanillaHudElements.DEMO_TIMER
-			VanillaHudLayer.SCOREBOARD -> VanillaHudElements.SCOREBOARD
-			VanillaHudLayer.OVERLAY_MESSAGE -> VanillaHudElements.OVERLAY_MESSAGE
-			VanillaHudLayer.TITLE -> VanillaHudElements.TITLE_AND_SUBTITLE
-			VanillaHudLayer.CHAT -> VanillaHudElements.CHAT
-			VanillaHudLayer.PLAYER_LIST -> VanillaHudElements.PLAYER_LIST
-			VanillaHudLayer.SUBTITLES -> VanillaHudElements.SUBTITLES
-		}
+		override fun resolveAnchor(layer: VanillaHudLayer): Identifier =
+			Identifier.withDefaultNamespace(layer.name.lowercase())
 	}
 
 	private val registerLayersEvent = StickyEvent {
@@ -65,7 +63,12 @@ internal object HudLayerEventsImpl {
 		registerLayersEvent.dispatchOnce(RegisterHudLayersEventContext(registrar))
 	}
 
-	private fun HudLayer.toFabric(): HudElement = HudElement { graphics, deltaTracker ->
-		render(graphics, deltaTracker)
+	private fun ensureCallbackRegistered() {
+		if (!callbackRegistered.compareAndSet(false, true)) return
+		HudRenderCallback.EVENT.register { graphics, deltaTracker ->
+			for (entry in layers) {
+				entry.layer.render(graphics, deltaTracker)
+			}
+		}
 	}
 }

@@ -32,11 +32,11 @@ internal object PlayerInteractionEventsImpl {
 			UseItemCallback { player, level, hand ->
 				val ctx = PlayerUseItemEventContext(player, level, hand)
 				subInvoker(ctx)
-				ctx.result
+				net.minecraft.world.InteractionResultHolder(ctx.result, player.getItemInHand(hand))
 			}
 		},
 		onInvoke = { ctx, eventInvoker ->
-			ctx.result = eventInvoker.interact(ctx.player, ctx.level, ctx.hand)
+			ctx.result = eventInvoker.interact(ctx.player, ctx.level, ctx.hand).result
 		}
 	)
 

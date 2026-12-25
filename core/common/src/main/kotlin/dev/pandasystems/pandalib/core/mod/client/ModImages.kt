@@ -1,8 +1,6 @@
 package dev.pandasystems.pandalib.core.mod.client
 
 import com.mojang.blaze3d.platform.NativeImage
-import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.textures.FilterMode
 import dev.pandasystems.pandalib.core.handles.Identifier
 import dev.pandasystems.pandalib.core.logger
 import dev.pandasystems.pandalib.core.mod.ModImage
@@ -52,14 +50,9 @@ object ModImages {
 		val height = nativeImage.height
 		val blur = image.blur
 
-		val texture = object : DynamicTexture(textureId::toString, nativeImage) {
-			override fun upload() {
-				sampler = RenderSystem.getSamplerCache().getClampToEdge(
-					if (blur) FilterMode.LINEAR else FilterMode.NEAREST
-				)
-				super.upload()
-			}
-		}
+		val texture = DynamicTexture(nativeImage)
+		texture.setFilter(blur, false)
+		texture.upload()
 
 		Minecraft.getInstance().textureManager.register(textureId, texture)
 		return ModImageTexture(

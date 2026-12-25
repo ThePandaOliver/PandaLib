@@ -7,8 +7,8 @@ import dev.pandasystems.pandalib.core.event.client.RegisterHudLayersEventContext
 import dev.pandasystems.pandalib.core.event.client.VanillaHudLayer
 import dev.pandasystems.pandalib.core.event.event
 import dev.pandasystems.pandalib.core.handles.Identifier
+import net.minecraft.client.gui.LayeredDraw
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent
-import net.neoforged.neoforge.client.gui.GuiLayer
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers
 
 internal object HudLayerEventsImpl {
@@ -62,7 +62,7 @@ internal object HudLayerEventsImpl {
 		)
 	}
 
-	private fun HudLayer.toNeoForge(): GuiLayer = GuiLayer { graphics, deltaTracker ->
+	private fun HudLayer.toNeoForge(): LayeredDraw.Layer = LayeredDraw.Layer { graphics, deltaTracker ->
 		render(graphics, deltaTracker)
 	}
 }

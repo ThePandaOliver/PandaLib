@@ -4,17 +4,17 @@ import dev.pandasystems.pandalib.core.event.CreativeTabModifyEventContext
 import dev.pandasystems.pandalib.core.event.CreativeTabOutput
 import dev.pandasystems.pandalib.core.event.CreativeTabVisibility
 import dev.pandasystems.pandalib.core.event.Event
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents as FabricCreativeModeTabEvents
-import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTabOutput
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.ItemStack
 
 internal object CreativeTabEventsImpl {
 	val modifyContents: Event<CreativeTabModifyEventContext> =
-		FabricCreativeModeTabEvents.MODIFY_OUTPUT_ALL.bindEvent(
+		ItemGroupEvents.MODIFY_ENTRIES_ALL.bindEvent(
 			createListener = { invoker ->
-				FabricCreativeModeTabEvents.ModifyOutputAll { tab, output ->
+				ItemGroupEvents.ModifyEntriesAll { tab, output ->
 					val tabKey = BuiltInRegistries.CREATIVE_MODE_TAB.getResourceKey(tab).orElse(null)
 					invoker(
 						CreativeTabModifyEventContext(
@@ -29,7 +29,7 @@ internal object CreativeTabEventsImpl {
 			onInvoke = { ctx, invoker ->
 				val displayStacks = mutableListOf<ItemStack>()
 				val searchStacks = mutableListOf<ItemStack>()
-				invoker.modifyOutput(ctx.tab, FabricCreativeModeTabOutput(ctx.parameters, displayStacks, searchStacks))
+				invoker.modifyEntries(ctx.tab, FabricItemGroupEntries(ctx.parameters, displayStacks, searchStacks))
 			},
 		)
 
@@ -40,7 +40,7 @@ internal object CreativeTabEventsImpl {
 	}
 
 	private class FabricTabOutputAdapter(
-		private val delegate: FabricCreativeModeTabOutput,
+		private val delegate: FabricItemGroupEntries,
 	) : CreativeTabOutput {
 		override fun accept(stack: ItemStack, visibility: CreativeTabVisibility) {
 			delegate.accept(stack, visibility.toVanilla())
@@ -51,11 +51,11 @@ internal object CreativeTabEventsImpl {
 		}
 
 		override fun insertBefore(anchor: ItemStack, stack: ItemStack, visibility: CreativeTabVisibility) {
-			delegate.insertBefore(anchor, listOf(stack), visibility.toVanilla())
+			delegate.addBefore(anchor, listOf(stack), visibility.toVanilla())
 		}
 
 		override fun insertAfter(anchor: ItemStack, stack: ItemStack, visibility: CreativeTabVisibility) {
-			delegate.insertAfter(anchor, listOf(stack), visibility.toVanilla())
+			delegate.addAfter(anchor, listOf(stack), visibility.toVanilla())
 		}
 	}
 }

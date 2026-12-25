@@ -2,19 +2,17 @@ package dev.pandasystems.pandalib.core.neoforge.event.client
 
 import dev.pandasystems.pandalib.core.event.Event
 import dev.pandasystems.pandalib.core.event.client.ClientLifecycleEventContext
-import dev.pandasystems.pandalib.core.neoforge.event.bindEvent
-import net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent
-import net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent
+import dev.pandasystems.pandalib.core.event.event
+import dev.pandasystems.pandalib.core.neoforge.event.bindFilteredEvent
+import net.minecraft.client.Minecraft
 import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.GameShuttingDownEvent
 
 internal object ClientLifecycleEventsImpl {
-	val started: Event<ClientLifecycleEventContext> = NeoForge.EVENT_BUS.bindEvent(
-		convertToCtx = { ClientLifecycleEventContext(it.client) },
-		convertFromCtx = { ClientStartedEvent(it.client) }
-	)
+	val started: Event<ClientLifecycleEventContext> = event()
 
-	val stopping: Event<ClientLifecycleEventContext> = NeoForge.EVENT_BUS.bindEvent(
-		convertToCtx = { ClientLifecycleEventContext(it.client) },
-		convertFromCtx = { ClientStoppingEvent(it.client) }
-	)
+	val stopping: Event<ClientLifecycleEventContext> =
+		NeoForge.EVENT_BUS.bindFilteredEvent<GameShuttingDownEvent, ClientLifecycleEventContext>(
+			convertToCtx = { ClientLifecycleEventContext(Minecraft.getInstance()) },
+		)
 }

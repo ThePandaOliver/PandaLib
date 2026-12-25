@@ -4,10 +4,10 @@ import dev.pandasystems.pandalib.core.event.Event
 import dev.pandasystems.pandalib.core.handles.Identifier
 import dev.pandasystems.pandalib.core.platform.CorePlatforms
 import net.minecraft.client.DeltaTracker
-import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiGraphics
 
 fun interface HudLayer {
-	fun render(graphics: GuiGraphicsExtractor, deltaTracker: DeltaTracker)
+	fun render(graphics: GuiGraphics, deltaTracker: DeltaTracker)
 }
 
 enum class VanillaHudLayer {

@@ -8,7 +8,6 @@ import dev.pandasystems.pandalib.core.mod.ModPlatform
 import dev.pandasystems.pandalib.core.registry.DeferredObject
 import dev.pandasystems.pandalib.core.registry.DeferredRegistry
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.core.Registry
 import net.minecraft.resources.ResourceKey
@@ -59,14 +58,14 @@ interface CoreClientPlatform {
 		type.onBind { registerEntityRenderer(Supplier { it }, provider) }
 	}
 
-	fun <T : BlockEntity, S : BlockEntityRenderState> registerBlockEntityRenderer(
+	fun <T : BlockEntity> registerBlockEntityRenderer(
 		type: Supplier<out BlockEntityType<out T>>,
-		provider: BlockEntityRendererProvider<T, S>,
+		provider: BlockEntityRendererProvider<T>,
 	)
 
-	fun <T : BlockEntity, S : BlockEntityRenderState> registerBlockEntityRenderer(
+	fun <T : BlockEntity> registerBlockEntityRenderer(
 		type: DeferredObject<BlockEntityType<out T>>,
-		provider: BlockEntityRendererProvider<T, S>,
+		provider: BlockEntityRendererProvider<T>,
 	) {
 		type.onBind { registerBlockEntityRenderer(Supplier { it }, provider) }
 	}

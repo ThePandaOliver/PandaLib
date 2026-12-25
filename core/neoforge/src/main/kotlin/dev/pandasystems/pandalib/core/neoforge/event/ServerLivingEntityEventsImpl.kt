@@ -36,7 +36,7 @@ internal object ServerLivingEntityEventsImpl {
 				entity = event.entity,
 				source = event.source,
 				baseDamageTaken = event.originalDamage,
-				damageTaken = event.inflictedDamage,
+				damageTaken = event.newDamage,
 				blocked = event.blockedDamage > 0f,
 			)
 		}

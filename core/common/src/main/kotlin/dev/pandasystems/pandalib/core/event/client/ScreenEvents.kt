@@ -4,12 +4,9 @@ import dev.pandasystems.pandalib.core.event.Cancellable
 import dev.pandasystems.pandalib.core.event.Event
 import dev.pandasystems.pandalib.core.platform.CorePlatforms
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
 
 class ScreenInitEventContext(
 	val client: Minecraft,
@@ -30,7 +27,7 @@ class ScreenInitEventContext(
 
 class ScreenRenderEventContext(
 	val screen: Screen,
-	val graphics: GuiGraphicsExtractor,
+	val graphics: GuiGraphics,
 	val mouseX: Int,
 	val mouseY: Int,
 	val partialTick: Float,
@@ -42,19 +39,24 @@ class ScreenCloseEventContext(
 
 class ScreenKeyEventContext @JvmOverloads constructor(
 	val screen: Screen,
-	val keyEvent: KeyEvent,
+	val keyCode: Int,
+	val scanCode: Int,
+	val modifiers: Int,
 	override var isCanceled: Boolean = false,
 ) : Cancellable
 
 class ScreenCharTypedEventContext @JvmOverloads constructor(
 	val screen: Screen,
-	val characterEvent: CharacterEvent,
+	val codePoint: Char,
+	val modifiers: Int,
 	override var isCanceled: Boolean = false,
 ) : Cancellable
 
 class ScreenMouseButtonEventContext @JvmOverloads constructor(
 	val screen: Screen,
-	val mouseButtonEvent: MouseButtonEvent,
+	val mouseX: Double,
+	val mouseY: Double,
+	val button: Int,
 	override var isCanceled: Boolean = false,
 ) : Cancellable
 

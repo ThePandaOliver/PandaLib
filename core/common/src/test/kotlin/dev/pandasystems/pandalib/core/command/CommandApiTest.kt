@@ -20,9 +20,8 @@ import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.core.Registry
 import net.minecraft.core.RegistryAccess
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
 import net.minecraft.resources.ResourceKey
-import net.minecraft.server.permissions.PermissionSet
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.flag.FeatureFlagSet
 import net.minecraft.world.flag.FeatureFlags
@@ -72,7 +71,8 @@ class CommandApiTest {
 
 		override fun getOnlinePlayerNames(): Collection<String> = listOf("Alice", "Bob")
 		override fun getAllTeams(): Collection<String> = emptyList()
-		override fun getAvailableSounds(): Stream<Identifier> = Stream.empty()
+		override fun getAvailableSounds(): Stream<ResourceLocation> = Stream.empty()
+		override fun getRecipeNames(): Stream<ResourceLocation> = Stream.empty()
 		override fun customSuggestion(context: com.mojang.brigadier.context.CommandContext<*>): CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> =
 			com.mojang.brigadier.suggestion.Suggestions.empty()
 
@@ -87,7 +87,7 @@ class CommandApiTest {
 		): CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> =
 			com.mojang.brigadier.suggestion.Suggestions.empty()
 
-		override fun permissions(): PermissionSet = PermissionSet.NO_PERMISSIONS
+		override fun hasPermission(level: Int): Boolean = false
 	}
 
 	@Test

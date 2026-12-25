@@ -50,7 +50,7 @@ internal object FabricPlayNetworkManager {
 
         val payloadType = FabricPacketPayload.type(type.id)
         val payloadCodec = FabricPacketPayload.codec(payloadType)
-        PayloadTypeRegistry.clientboundPlay().register(payloadType, payloadCodec)
+        PayloadTypeRegistry.playS2C().register(payloadType, payloadCodec)
         packetTypes[type.id] = type
     }
 
@@ -70,7 +70,7 @@ internal object FabricPlayNetworkManager {
 
         val payloadType = FabricPacketPayload.type(type.id)
         val payloadCodec = FabricPacketPayload.codec(payloadType)
-        PayloadTypeRegistry.serverboundPlay().register(payloadType, payloadCodec)
+        PayloadTypeRegistry.playC2S().register(payloadType, payloadCodec)
         check(ServerPlayNetworking.registerGlobalReceiver(payloadType) { payload, context ->
             handler.handle(
                 PlayPacketContextImpl(

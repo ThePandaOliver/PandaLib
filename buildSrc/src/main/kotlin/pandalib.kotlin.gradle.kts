@@ -1,3 +1,4 @@
+import org.gradle.api.JavaVersion
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.jvm.tasks.Jar
@@ -34,6 +35,8 @@ dependencies {
 }
 
 extensions.configure<JavaPluginExtension> {
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
 	toolchain {
 		languageVersion.set(JavaLanguageVersion.of(17))
 	}

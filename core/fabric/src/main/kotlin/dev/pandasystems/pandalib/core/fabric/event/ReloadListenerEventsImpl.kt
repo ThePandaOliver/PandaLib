@@ -47,9 +47,8 @@ internal object ReloadListenerEventsImpl {
 		}
 
 		override fun register(id: Identifier, factory: ServerReloadListenerFactory) {
-			ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(id) { registries ->
-				wrap(id, factory.create(registries))
-			}
+			val registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY)
+			ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(wrap(id, factory.create(registries)))
 		}
 
 		override fun addDependency(first: Identifier, second: Identifier) {

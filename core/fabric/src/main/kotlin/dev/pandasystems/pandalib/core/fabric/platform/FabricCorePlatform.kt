@@ -14,7 +14,6 @@ import dev.pandasystems.pandalib.core.event.LivingAllowDamageEventContext
 import dev.pandasystems.pandalib.core.event.LivingAllowDeathEventContext
 import dev.pandasystems.pandalib.core.event.LivingDeathEventContext
 import dev.pandasystems.pandalib.core.event.ModSetupEventContext
-import dev.pandasystems.pandalib.core.event.ModifyDefaultItemComponentsEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAbortMiningEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAttackBlockEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAttackEntityEventContext
@@ -30,7 +29,6 @@ import dev.pandasystems.pandalib.core.event.RegisterEntityAttributesEventContext
 import dev.pandasystems.pandalib.core.event.RegisterServerReloadListenersEventContext
 import dev.pandasystems.pandalib.core.event.ServerChunkLoadEventContext
 import dev.pandasystems.pandalib.core.event.ServerChunkUnloadEventContext
-import dev.pandasystems.pandalib.core.event.ServerConfigurationConnectionEventContext
 import dev.pandasystems.pandalib.core.event.ServerDatapackSyncEventContext
 import dev.pandasystems.pandalib.core.event.ServerEntityEventContext
 import dev.pandasystems.pandalib.core.event.ServerLevelEventContext
@@ -50,14 +48,12 @@ import dev.pandasystems.pandalib.core.fabric.event.CreativeTabEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.EntityAttributeEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.EntityTrackingEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ExplosionEventsImpl
-import dev.pandasystems.pandalib.core.fabric.event.ItemComponentEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ModLifecycleEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.PlayerInteractionEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.PlayerMiningEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.PlayerTickEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ReloadListenerEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerChunkEventsImpl
-import dev.pandasystems.pandalib.core.fabric.event.ServerConfigurationEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerEntityEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerLevelEventsImpl
 import dev.pandasystems.pandalib.core.fabric.event.ServerLifecycleEventsImpl
@@ -117,8 +113,6 @@ class FabricCorePlatform : CorePlatform {
 
 		override val modifyCreativeTab: Event<CreativeTabModifyEventContext>
 			get() = CreativeTabEventsImpl.modifyContents
-		override val modifyDefaultItemComponents: Event<ModifyDefaultItemComponentsEventContext>
-			get() = ItemComponentEventsImpl.modifyDefaultComponents
 		override val registerEntityAttributes: Event<RegisterEntityAttributesEventContext>
 			get() = EntityAttributeEventsImpl.registerAttributes
 		override val registerServerReloadListeners: Event<RegisterServerReloadListenersEventContext>
@@ -158,9 +152,6 @@ class FabricCorePlatform : CorePlatform {
 			get() = ServerChunkEventsImpl.chunkLoad
 		override val chunkUnload: Event<ServerChunkUnloadEventContext>
 			get() = ServerChunkEventsImpl.chunkUnload
-
-		override val configurationStart: Event<ServerConfigurationConnectionEventContext>
-			get() = ServerConfigurationEventsImpl.configurationStart
 
 		override val playerServerJoin: Event<ServerPlayerConnectionEventContext>
 			get() = ServerPlayerEventsImpl.playerServerJoin

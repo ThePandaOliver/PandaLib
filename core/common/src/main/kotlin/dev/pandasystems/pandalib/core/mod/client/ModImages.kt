@@ -70,7 +70,7 @@ object ModImages {
 	@JvmOverloads
 	fun getOrLoadIcon(mod: ModInfo, preferredSize: Int = 128): ModImageTexture? {
 		val image = mod.getIcon(preferredSize) ?: return null
-		val textureId = Identifier.fromNamespaceAndPath(
+		val textureId = Identifier(
 			modId,
 			"mod/icon/${sanitizePathSegment(mod.id)}/$preferredSize"
 		)
@@ -86,7 +86,7 @@ object ModImages {
 	@JvmStatic
 	fun getOrLoadBanner(mod: ModInfo): ModImageTexture? {
 		val image = mod.banner ?: return null
-		val textureId = Identifier.fromNamespaceAndPath(
+		val textureId = Identifier(
 			modId,
 			"mod/banner/${sanitizePathSegment(mod.id)}"
 		)

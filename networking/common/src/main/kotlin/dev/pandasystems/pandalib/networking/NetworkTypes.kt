@@ -17,7 +17,6 @@ enum class PacketDirection {
 
 enum class NetworkPhase {
     PLAY,
-    CONFIGURATION,
 }
 
 fun interface NetworkExecutor {

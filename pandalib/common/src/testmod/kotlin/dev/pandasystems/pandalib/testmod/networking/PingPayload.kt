@@ -12,22 +12,7 @@ data class PingPayload(val nonce: Long, val message: String)
 data class PongPayload(val nonce: Long, val message: String)
 
 object TestPackets {
-    // 1. Configuration Packets (Pre-game handshake)
-    val CONFIG_PING = PacketType(
-        id = id("pandalib_test", "config_ping"),
-        direction = PacketDirection.SERVER_TO_CLIENT,
-        codec = CborPacketCodec(PingPayload.serializer()),
-        phase = NetworkPhase.CONFIGURATION
-    )
-
-    val CONFIG_PONG = PacketType(
-        id = id("pandalib_test", "config_pong"),
-        direction = PacketDirection.CLIENT_TO_SERVER,
-        codec = CborPacketCodec(PongPayload.serializer()),
-        phase = NetworkPhase.CONFIGURATION
-    )
-
-    // 2. Play Packets (In-world)
+    // Play Packets (In-world)
     val PLAY_PING = PacketType(
         id = id("pandalib_test", "play_ping"),
         direction = PacketDirection.SERVER_TO_CLIENT,

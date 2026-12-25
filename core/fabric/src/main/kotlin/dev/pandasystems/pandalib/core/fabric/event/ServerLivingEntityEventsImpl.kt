@@ -5,6 +5,7 @@ import dev.pandasystems.pandalib.core.event.LivingAfterDamageEventContext
 import dev.pandasystems.pandalib.core.event.LivingAllowDamageEventContext
 import dev.pandasystems.pandalib.core.event.LivingAllowDeathEventContext
 import dev.pandasystems.pandalib.core.event.LivingDeathEventContext
+import dev.pandasystems.pandalib.core.event.event
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents as FabricServerLivingEntityEvents
 
 internal object ServerLivingEntityEventsImpl {
@@ -22,24 +23,7 @@ internal object ServerLivingEntityEventsImpl {
 		}
 	)
 
-	val afterDamage: Event<LivingAfterDamageEventContext> = FabricServerLivingEntityEvents.AFTER_DAMAGE.bindEvent(
-		createListener = { subInvoker ->
-			FabricServerLivingEntityEvents.AfterDamage { entity, source, baseDamageTaken, damageTaken, blocked ->
-				subInvoker(
-					LivingAfterDamageEventContext(
-						entity = entity,
-						source = source,
-						baseDamageTaken = baseDamageTaken,
-						damageTaken = damageTaken,
-						blocked = blocked,
-					)
-				)
-			}
-		},
-		onInvoke = { ctx, eventInvoker ->
-			eventInvoker.afterDamage(ctx.entity, ctx.source, ctx.baseDamageTaken, ctx.damageTaken, ctx.blocked)
-		}
-	)
+	val afterDamage: Event<LivingAfterDamageEventContext> = event()
 
 	val allowDeath: Event<LivingAllowDeathEventContext> = FabricServerLivingEntityEvents.ALLOW_DEATH.bindEvent(
 		createListener = { subInvoker ->

@@ -49,7 +49,7 @@ internal object HudLayerEventsImpl {
 		}
 
 		override fun resolveAnchor(layer: VanillaHudLayer): Identifier =
-			Identifier.withDefaultNamespace(layer.name.lowercase())
+			Identifier("minecraft", layer.name.lowercase())
 	}
 
 	private val registerLayersEvent = StickyEvent {

@@ -23,13 +23,13 @@
             <option value="$PROJECT_DIR$/config" />
             <option value="$PROJECT_DIR$/core/common" />
             <option value="$PROJECT_DIR$/core/fabric" />
-            <option value="$PROJECT_DIR$/core/neoforge" />
+            <option value="$PROJECT_DIR$/core/forge" />
             <option value="$PROJECT_DIR$/networking/common" />
             <option value="$PROJECT_DIR$/networking/fabric" />
-            <option value="$PROJECT_DIR$/networking/neoforge" />
+            <option value="$PROJECT_DIR$/networking/forge" />
             <option value="$PROJECT_DIR$/pandalib/common" />
             <option value="$PROJECT_DIR$/pandalib/fabric" />
-            <option value="$PROJECT_DIR$/pandalib/neoforge" />
+            <option value="$PROJECT_DIR$/pandalib/forge" />
           </set>
         </option>
         <option name="resolveExternalAnnotations" value="true" />

@@ -9,11 +9,10 @@ import net.minecraft.client.Minecraft
 internal object ItemTooltipEventsImpl {
 	val tooltip: Event<ItemTooltipEventContext> = ItemTooltipCallback.EVENT.bindEvent(
 		createListener = { invoker ->
-			ItemTooltipCallback { stack, tooltipContext, tooltipType, lines ->
+			ItemTooltipCallback { stack, tooltipType, lines ->
 				invoker(
 					ItemTooltipEventContext(
 						stack = stack,
-						context = tooltipContext,
 						flag = tooltipType,
 						lines = lines,
 						player = Minecraft.getInstance().player,
@@ -22,7 +21,7 @@ internal object ItemTooltipEventsImpl {
 			}
 		},
 		onInvoke = { ctx, invoker ->
-			invoker.getTooltip(ctx.stack, ctx.context, ctx.flag, ctx.lines)
+			invoker.getTooltip(ctx.stack, ctx.flag, ctx.lines)
 		},
 	)
 }

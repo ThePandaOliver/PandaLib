@@ -8,19 +8,22 @@ import dev.pandasystems.pandalib.networking.PacketType
 import dev.pandasystems.pandalib.networking.PlayPacketContextImpl
 import dev.pandasystems.pandalib.networking.PlayPacketHandler
 import dev.pandasystems.pandalib.networking.PlayerFilter
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
+import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
 
 internal object FabricPlayNetworkManager {
+    const val MAX_DATA_SIZE: Int = 1_048_576
+
     private val server: MinecraftServer? get() = ServerLifecycle.instance
     private val packetTypes = mutableMapOf<Identifier, PacketType<*>>()
 
     fun <T> sendToPlayer(player: Player, type: PacketType<T>, value: T) {
         checkRegistered(type, PacketDirection.SERVER_TO_CLIENT)
-        ServerPlayNetworking.send(player as ServerPlayer, payload(type, value))
+        ServerPlayNetworking.send(player as ServerPlayer, type.id, encodeBuf(type, value))
     }
 
     fun <T> broadcast(
@@ -32,8 +35,16 @@ internal object FabricPlayNetworkManager {
         val currentServer = checkNotNull(server) {
             "broadcast can only be called while a Minecraft server is running."
         }
+        val bytes = type.codec.encode(value)
+        require(bytes.size <= MAX_DATA_SIZE) {
+            "Packet payloads cannot exceed $MAX_DATA_SIZE bytes."
+        }
         currentServer.playerList.players.forEach { player ->
-            if (filter.matches(player)) ServerPlayNetworking.send(player, payload(type, value))
+            if (filter.matches(player)) {
+                val buf = PacketByteBufs.create()
+                buf.writeByteArray(bytes)
+                ServerPlayNetworking.send(player, type.id, buf)
+            }
         }
     }
 
@@ -48,9 +59,6 @@ internal object FabricPlayNetworkManager {
             "Packet '${type.id}' has direction ${type.direction}; expected ${PacketDirection.SERVER_TO_CLIENT}."
         }
 
-        val payloadType = FabricPacketPayload.type(type.id)
-        val payloadCodec = FabricPacketPayload.codec(payloadType)
-        PayloadTypeRegistry.playS2C().register(payloadType, payloadCodec)
         packetTypes[type.id] = type
     }
 
@@ -68,16 +76,14 @@ internal object FabricPlayNetworkManager {
             "Packet '${type.id}' has direction ${type.direction}; expected ${PacketDirection.CLIENT_TO_SERVER}. Use ClientPlayNetworkManager.register for SERVER_TO_CLIENT handlers."
         }
 
-        val payloadType = FabricPacketPayload.type(type.id)
-        val payloadCodec = FabricPacketPayload.codec(payloadType)
-        PayloadTypeRegistry.playC2S().register(payloadType, payloadCodec)
-        check(ServerPlayNetworking.registerGlobalReceiver(payloadType) { payload, context ->
+        check(ServerPlayNetworking.registerGlobalReceiver(type.id) { server, player, _, buf, _ ->
+            val bytes = buf.readByteArray(MAX_DATA_SIZE)
             handler.handle(
                 PlayPacketContextImpl(
-                    player = context.player(),
-                    executor = { task -> context.server().execute(task) },
+                    player = player,
+                    executor = { task -> server.execute(task) },
                 ),
-                type.codec.decode(payload.data),
+                type.codec.decode(bytes),
             )
         }) {
             "Fabric already has a serverbound receiver for packet '${type.id}'."
@@ -97,6 +103,13 @@ internal object FabricPlayNetworkManager {
         }
     }
 
-    fun <T> payload(type: PacketType<T>, value: T): FabricPacketPayload =
-        FabricPacketPayload(FabricPacketPayload.type(type.id), type.codec.encode(value))
+    fun <T> encodeBuf(type: PacketType<T>, value: T): FriendlyByteBuf {
+        val bytes = type.codec.encode(value)
+        require(bytes.size <= MAX_DATA_SIZE) {
+            "Packet payloads cannot exceed $MAX_DATA_SIZE bytes."
+        }
+        val buf = PacketByteBufs.create()
+        buf.writeByteArray(bytes)
+        return buf
+    }
 }

@@ -12,38 +12,20 @@ data class ExplosionStartEventContext @JvmOverloads constructor(
 	val level: ServerLevel,
 	val explosion: Explosion,
 	override var isCanceled: Boolean = false,
-) : Cancellable {
-	val center: Vec3
-		get() = explosion.center()
-
-	val radius: Float
-		get() = explosion.radius()
-}
+) : Cancellable
 
 data class ExplosionDetonateEventContext(
 	val level: ServerLevel,
 	val explosion: Explosion,
 	val affectedBlocks: MutableList<BlockPos>,
 	val affectedEntities: MutableList<Entity>,
-) {
-	val center: Vec3
-		get() = explosion.center()
-
-	val radius: Float
-		get() = explosion.radius()
-}
+)
 
 data class ExplosionAfterBlocksEventContext(
 	val level: ServerLevel,
 	val explosion: Explosion,
 	val affectedBlocks: List<BlockPos>,
-) {
-	val center: Vec3
-		get() = explosion.center()
-
-	val radius: Float
-		get() = explosion.radius()
-}
+)
 
 object ExplosionEvents {
 	@JvmStatic

@@ -2,7 +2,7 @@ package dev.pandasystems.pandalib.core.mod.client
 
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.textures.FilterMode
+import com.mojang.renderpearl.api.textures.FilterMode
 import dev.pandasystems.pandalib.core.handles.Identifier
 import dev.pandasystems.pandalib.core.logger
 import dev.pandasystems.pandalib.core.mod.ModImage

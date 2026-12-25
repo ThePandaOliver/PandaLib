@@ -197,12 +197,13 @@ class NeoForgeCoreClientPlatform : CoreClientPlatform {
 		override fun getAbsoluteCoordinates(): Collection<SharedSuggestionProvider.TextCoordinates> =
 			delegate.absoluteCoordinates
 
-		override fun suggestRegistryElements(
-			registry: HolderLookup<*>,
+		override fun <E : Any> suggestRegistryElements(
+			registry: HolderLookup<E>,
 			elements: SharedSuggestionProvider.ElementSuggestionType,
 			builder: SuggestionsBuilder,
+			filter: java.util.function.Predicate<E>,
 		) {
-			delegate.suggestRegistryElements(registry, elements, builder)
+			delegate.suggestRegistryElements(registry, elements, builder, filter)
 		}
 	}
 

@@ -73,17 +73,19 @@ class CommandApiTest {
 		override fun getOnlinePlayerNames(): Collection<String> = listOf("Alice", "Bob")
 		override fun getAllTeams(): Collection<String> = emptyList()
 		override fun getAvailableSounds(): Stream<Identifier> = Stream.empty()
+		override fun getAvailablePostEffects(): Stream<Identifier> = Stream.empty()
 		override fun customSuggestion(context: com.mojang.brigadier.context.CommandContext<*>): CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> =
 			com.mojang.brigadier.suggestion.Suggestions.empty()
 
 		override fun levels(): Set<ResourceKey<Level>> = emptySet()
 		override fun registryAccess(): RegistryAccess = RegistryAccess.EMPTY
 		override fun enabledFeatures(): FeatureFlagSet = FeatureFlags.DEFAULT_FLAGS
-		override fun suggestRegistryElements(
-			key: ResourceKey<out Registry<*>>,
+		override fun <E : Any> suggestRegistryElements(
+			key: ResourceKey<out Registry<E>>,
 			elements: SharedSuggestionProvider.ElementSuggestionType,
 			builder: com.mojang.brigadier.suggestion.SuggestionsBuilder,
-			context: com.mojang.brigadier.context.CommandContext<*>
+			context: com.mojang.brigadier.context.CommandContext<*>,
+			filter: java.util.function.Predicate<E>
 		): CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> =
 			com.mojang.brigadier.suggestion.Suggestions.empty()
 

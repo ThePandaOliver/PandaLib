@@ -103,3 +103,4 @@ dependencies {
 }
 
 configurePandaPublishing("pandalib-forge")
+configureModPublish("forge")

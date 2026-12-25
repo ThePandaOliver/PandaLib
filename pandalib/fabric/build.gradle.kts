@@ -97,3 +97,4 @@ tasks.processResources {
 }
 
 configurePandaPublishing("pandalib-fabric")
+configureModPublish("fabric")

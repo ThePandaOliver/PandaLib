@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.1]
+
+- Properly bundled dependencies.
+- Fixed what java version the mod is compiled with.
+
 ## [1.0.0]
 
 A ground-up modular rewrite of PandaLib featuring a standalone config engine with migrations, native multi-loader networking, an expanded cross-loader event system, and support for Minecraft 26.2.

@@ -44,11 +44,18 @@ tasks.named<Jar>("jar") {
 	archiveClassifier.set("dev")
 }
 
+val patchJarJarManifestTask = tasks.register<PatchJarJarManifestTask>("patchJarJarManifest") {
+	val jarJarTask = tasks.named("jarJar")
+	dependsOn(jarJarTask)
+	inputDirs.from(jarJarTask.map { it.outputs.files })
+	outputDir.set(layout.buildDirectory.dir("generated/jarJarPatched"))
+}
+
 val shadowJarTask = tasks.named<ShadowJar>("shadowJar") {
 	configurations = listOf(shadowCommon)
 	archiveClassifier.set("")
 	mergeServiceFiles()
-	from(tasks.named("jarJar"))
+	from(patchJarJarManifestTask)
 }
 
 configurations.named("apiElements").configure {

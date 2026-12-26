@@ -1,1 +1,1 @@
-- Fixed `ExplosionStartMixin` target (`Level.explode`) on 1.21.1.
+* Fixed conflicting dependency between FzzyConfig and PandaLib

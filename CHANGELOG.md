@@ -1,2 +1,1 @@
-- Now depends on Kotlin for Forge instead of bundling Kotlin libraries.
-  This fixes conflicts between the mods.
+* Fixed conflicting dependency between FzzyConfig and PandaLib

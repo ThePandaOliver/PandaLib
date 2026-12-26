@@ -146,7 +146,7 @@ jobs:
             exit 0
           fi
           chmod +x gradlew
-          ./gradlew publishAllPublicationsToCloudsmithRepository -Ppublish_version="${{ matrix.mod_version }}+${{ matrix.mc_version }}"
+          ./gradlew publishAllPublicationsToCloudsmithRepository --max-workers=2 -Ppublish_version="${{ matrix.mod_version }}+${{ matrix.mc_version }}"
 
       - name: Create GitHub Release
         id: gh_release
@@ -154,8 +154,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          shopt -s nullglob
+          JARS=()
+          for f in build/libs/pandalib/*.jar; do
+            [[ "$f" == *-dev.jar || "$f" == *-dev-shadow.jar || "$f" == *-sources.jar ]] && continue
+            JARS+=("$f")
+          done
           gh release create "${{ matrix.tag }}" \
-            build/libs/pandalib/*.jar \
+            "${JARS[@]}" \
             --target "${{ matrix.branch }}" \
             --title "PandaLib ${{ matrix.mod_version }} (MC ${{ matrix.mc_version }})" \
             --notes-file release_changelog.md

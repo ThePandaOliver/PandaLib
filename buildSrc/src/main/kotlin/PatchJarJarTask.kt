@@ -1,6 +1,8 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -16,25 +18,33 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 /**
- * Post-processes nested jars produced by Forge's `jarJar` task:
+ * Post-processes nested jars produced by Forge/NeoForge's `jarJar` task:
  *
- * 1. Strips JPMS `module-info.class` descriptors from nested jars so libraries like
- *    `kotlinx-datetime-jvm` and `kotlinx-io-*-jvm` load as automatic modules against
- *    Kotlin for Forge 4.x (which shades `kotlin-stdlib` into `kfflib`).
- * 2. Sets `Automatic-Module-Name: dev.eav.tomlkt` on `tomlkt-jvm-*.jar` so it does not
+ * 1. Sets `Automatic-Module-Name: dev.eav.tomlkt` on `tomlkt-jvm-*.jar` so it does not
  *    collide with older `net.peanuuutz.tomlkt:tomlkt-jvm` (e.g. from Fzzy Config), which
  *    otherwise derives the same filename-based automatic module name `tomlkt.jvm`.
+ * 2. When [stripModuleInfo] is enabled (used on Forge 1.20.1 with Kotlin for Forge 4.x,
+ *    which shades `kotlin-stdlib` into `kfflib`), strips JPMS `module-info.class` descriptors
+ *    from nested jars so they load as automatic modules against KFF.
  */
-abstract class StripJarJarModuleInfoTask : DefaultTask() {
+abstract class PatchJarJarTask : DefaultTask() {
 	@get:InputFiles
 	@get:PathSensitive(PathSensitivity.RELATIVE)
 	abstract val inputDirs: ConfigurableFileCollection
 
+	@get:Input
+	abstract val stripModuleInfo: Property<Boolean>
+
 	@get:OutputDirectory
 	abstract val outputDir: DirectoryProperty
 
+	init {
+		stripModuleInfo.convention(false)
+	}
+
 	@TaskAction
-	fun strip() {
+	fun patch() {
+		val shouldStripModuleInfo = stripModuleInfo.get()
 		val outRoot = outputDir.get().asFile
 		if (outRoot.exists()) {
 			outRoot.deleteRecursively()
@@ -49,8 +59,11 @@ abstract class StripJarJarModuleInfoTask : DefaultTask() {
 				destFile.parentFile.mkdirs()
 
 				val autoModuleName = automaticModuleNameFor(srcFile.name)
-				if (srcFile.extension.equals("jar", ignoreCase = true) && (hasModuleInfo(srcFile) || autoModuleName != null)) {
-					rewriteJar(srcFile, destFile, autoModuleName)
+				val needsRewrite = srcFile.extension.equals("jar", ignoreCase = true) &&
+					(autoModuleName != null || (shouldStripModuleInfo && hasModuleInfo(srcFile)))
+
+				if (needsRewrite) {
+					rewriteJar(srcFile, destFile, autoModuleName, shouldStripModuleInfo)
 				} else {
 					Files.copy(srcFile.toPath(), destFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
 				}
@@ -69,14 +82,19 @@ abstract class StripJarJarModuleInfoTask : DefaultTask() {
 			zip.entries().asSequence().any { isModuleInfo(it.name) }
 		}
 
-	private fun rewriteJar(srcJar: File, destJar: File, autoModuleName: String?) {
+	private fun rewriteJar(
+		srcJar: File,
+		destJar: File,
+		autoModuleName: String?,
+		shouldStripModuleInfo: Boolean,
+	) {
 		ZipFile(srcJar).use { zip ->
 			ZipOutputStream(destJar.outputStream().buffered()).use { zos ->
 				var wroteManifest = false
 				val entries = zip.entries()
 				while (entries.hasMoreElements()) {
 					val entry = entries.nextElement()
-					if (isModuleInfo(entry.name)) continue
+					if (shouldStripModuleInfo && isModuleInfo(entry.name)) continue
 
 					if (autoModuleName != null && entry.name.equals("META-INF/MANIFEST.MF", ignoreCase = true)) {
 						val manifest = zip.getInputStream(entry).use { Manifest(it) }

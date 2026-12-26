@@ -51,18 +51,19 @@ tasks.named<Jar>("jar") {
 	archiveClassifier.set("dev")
 }
 
-val stripJarJarModuleInfoTask = tasks.register<StripJarJarModuleInfoTask>("stripJarJarModuleInfo") {
+val patchJarJarTask = tasks.register<PatchJarJarTask>("patchJarJar") {
 	val jarJarTask = tasks.named("jarJar")
 	dependsOn(jarJarTask)
 	inputDirs.from(jarJarTask.map { it.outputs.files })
-	outputDir.set(layout.buildDirectory.dir("generated/jarJarStripped"))
+	outputDir.set(layout.buildDirectory.dir("generated/jarJarPatched"))
+	stripModuleInfo.set(true)
 }
 
 val shadowJarTask = tasks.named<ShadowJar>("shadowJar") {
 	configurations = listOf(shadowCommon)
 	archiveClassifier.set("dev-shadow")
 	mergeServiceFiles()
-	from(stripJarJarModuleInfoTask)
+	from(patchJarJarTask)
 }
 
 val reobfJarTask = tasks.named<RemapJar>("reobfJar") {

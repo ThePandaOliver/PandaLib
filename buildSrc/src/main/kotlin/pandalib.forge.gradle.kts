@@ -1,7 +1,6 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import org.gradle.api.artifacts.VersionCatalogsExtension
+import net.neoforged.moddevgradle.legacyforge.tasks.RemapJar
 import org.gradle.jvm.tasks.Jar
-import org.gradle.language.jvm.tasks.ProcessResources
 
 plugins {
 	id("pandalib.kotlin")
@@ -49,12 +48,14 @@ val shadowJarTask = tasks.named<ShadowJar>("shadowJar") {
 	from(tasks.named("jarJar"))
 }
 
-val reobfJarTask = tasks.named<Jar>("reobfJar") {
+val reobfJarTask = tasks.named<RemapJar>("reobfJar") {
+	dependsOn(shadowJarTask)
+	input.set(shadowJarTask.flatMap { it.archiveFile })
 	archiveClassifier.set("")
 }
 
 tasks.named("assemble") {
-	dependsOn(shadowJarTask)
+	dependsOn(reobfJarTask)
 }
 
 setPrimaryBuildArchive(reobfJarTask)

@@ -1,2 +1,1 @@
-- Fixed `ExplosionStartMixin` target on 1.20.1.
-- Fixed Forge `reobfJar` configuration and build output.
+- Fixed support for Kotlin for Forge

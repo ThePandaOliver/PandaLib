@@ -19,6 +19,7 @@ shadow = "9.6.1"
 publish-mod = "2.2.1"
 fabric-loom = "1.20.2"
 neoforge-moddev = "2.0.151"
+kotlinforforge = "4.13.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -48,6 +49,7 @@ urlencoder-lib-jvm = { module = "net.thauvin.erik.urlencoder:urlencoder-lib-jvm"
 
 autoService-ksp = { module = "dev.zacsweers.autoservice:auto-service-ksp", version.ref = "autoService-ksp" }
 autoService-annotations = { module = "com.google.auto.service:auto-service-annotations", version.ref = "autoService-annotations" }
+kotlinforforge = { module = "thedarkcolour:kotlinforforge", version.ref = "kotlinforforge" }
 
 [bundles]
 runtime-jvm = [
@@ -57,6 +59,16 @@ runtime-jvm = [
 	"kotlinx-serialization-jvm",
 	"kotlinx-serialization-json-jvm",
 	"kotlinx-serialization-cbor-jvm",
+	"kotlinx-io-jvm",
+	"kotlinx-io-bytestring-jvm",
+	"kotlinx-datetime-jvm",
+	"tomlkt-jvm",
+	"kaml-jvm",
+	"snakeyaml-engine-kmp-jvm",
+	"okio-jvm",
+	"urlencoder-lib-jvm",
+]
+runtime-jvm-forge = [
 	"kotlinx-io-jvm",
 	"kotlinx-io-bytestring-jvm",
 	"kotlinx-datetime-jvm",

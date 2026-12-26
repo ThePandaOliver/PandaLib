@@ -78,6 +78,8 @@ fun Project.configureModPublish(loader: String) {
 				serverRequired.set(true)
 				if (loader.equals("fabric", ignoreCase = true)) {
 					requires("fabric-api")
+				} else if (loader.equals("forge", ignoreCase = true)) {
+					requires("kotlin-for-forge")
 				}
 			}
 		}
@@ -89,6 +91,8 @@ fun Project.configureModPublish(loader: String) {
 				minecraftVersions.add(mcVersion)
 				if (loader.equals("fabric", ignoreCase = true)) {
 					requires("fabric-api")
+				} else if (loader.equals("forge", ignoreCase = true)) {
+					requires("kotlin-for-forge")
 				}
 			}
 		}

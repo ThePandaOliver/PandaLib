@@ -94,13 +94,15 @@ dependencies {
 	api(project(":pandalib-networking-common"))
 	api(project(":pandalib-networking-forge"))
 
+	modImplementation(libs.kotlinforforge)
+
 	jarJar(project(":pandalib-config"))
 	jarJar(project(":pandalib-core-forge"))
 	jarJar(project(":pandalib-networking-forge"))
-	jarJar(libs.bundles.runtime.jvm)
+	jarJar(libs.bundles.runtime.jvm.forge)
 
 	additionalRuntimeClasspath(project(":pandalib-config"))
-	additionalRuntimeClasspath(libs.bundles.runtime.jvm)
+	additionalRuntimeClasspath(libs.bundles.runtime.jvm.forge)
 
 	"testmodImplementation"(sourceSets["main"].output)
 	"testmodImplementation"(umbrellaCommonTestmod.output)

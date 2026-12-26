@@ -41,6 +41,7 @@ private fun Project.normalizedBuildFolderName(): String =
 	name.removeSuffix("-common")
 		.removeSuffix("-fabric")
 		.removeSuffix("-neoforge")
+		.removeSuffix("-forge")
 
 internal fun Project.configureRootBuildCopy(defaultArchiveTask: TaskProvider<out AbstractArchiveTask>) {
 	val sourceArchive = objects.fileProperty().apply {

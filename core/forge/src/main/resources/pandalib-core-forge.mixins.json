@@ -3,6 +3,7 @@
   "package": "dev.pandasystems.pandalib.core.forge.mixin",
   "compatibilityLevel": "JAVA_17",
   "minVersion": "0.8",
+  "refmap": "pandalib-core-forge.refmap.json",
   "client": [
   ],
   "mixins": [

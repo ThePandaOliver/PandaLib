@@ -31,12 +31,14 @@ legacyForge {
 			client()
 			ideName = "Forge Client"
 			ideFolderName = "Forge"
+			disableIdeRun()
 			gameDirectory.set(rootProject.file(".runs/client"))
 		}
 		create("server") {
 			server()
 			ideName = "Forge Server"
 			ideFolderName = "Forge"
+			disableIdeRun()
 			gameDirectory.set(rootProject.file(".runs/server"))
 		}
 		create("testmodClient") {
@@ -44,6 +46,7 @@ legacyForge {
 			sourceSet = testmod
 			ideName = "Test Forge Client"
 			ideFolderName = "Test Forge"
+			disableIdeRun()
 			gameDirectory.set(rootProject.file(".runs/client"))
 		}
 		create("testmodServer") {
@@ -51,6 +54,7 @@ legacyForge {
 			sourceSet = testmod
 			ideName = "Test Forge Server"
 			ideFolderName = "Test Forge"
+			disableIdeRun()
 			gameDirectory.set(rootProject.file(".runs/server"))
 		}
 	}
@@ -93,8 +97,6 @@ dependencies {
 	api(project(":pandalib-core-forge"))
 	api(project(":pandalib-networking-common"))
 	api(project(":pandalib-networking-forge"))
-
-	modImplementation(libs.kotlinforforge)
 
 	jarJar(project(":pandalib-config"))
 	jarJar(project(":pandalib-core-forge"))

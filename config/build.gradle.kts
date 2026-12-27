@@ -20,8 +20,8 @@ configurations.named("compileOnly") { extendsFrom(shaded) }
 configurations.named("testImplementation") { extendsFrom(shaded) }
 
 dependencies {
-	"shaded"(libs.tomlkt.jvm)
-	"shaded"(libs.kaml.jvm)
+	"shaded"(libs.tomlkt)
+	"shaded"(libs.kaml)
 }
 
 tasks.named<Jar>("jar") {

@@ -9,16 +9,6 @@ plugins {
 	id("net.neoforged.moddev.legacyforge")
 }
 
-repositories {
-	maven {
-		name = "Kotlin for Forge"
-		url = uri("https://thedarkcolour.github.io/KotlinForForge/")
-		content {
-			includeGroup("thedarkcolour")
-		}
-	}
-}
-
 val common = configurations.create("common") {
 	isCanBeResolved = true
 	isCanBeConsumed = false

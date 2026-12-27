@@ -19,54 +19,44 @@ shadow = "9.6.1"
 publish-mod = "2.2.1"
 fabric-loom = "1.20.2"
 neoforge-moddev = "2.0.151"
-kotlinforforge = "4.13.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 kotlinx-coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
-kotlinx-coroutines-jvm = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
-kotlinx-serialization-jvm = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-kotlinx-serialization-json-jvm = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serialization-cbor", version.ref = "kotlinx-serialization" }
-kotlinx-serialization-cbor-jvm = { module = "org.jetbrains.kotlinx:kotlinx-serialization-cbor-jvm", version.ref = "kotlinx-serialization" }
 kotlinx-io = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
-kotlinx-io-jvm = { module = "org.jetbrains.kotlinx:kotlinx-io-core-jvm", version.ref = "kotlinx-io" }
 kotlinx-io-bytestring = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring", version.ref = "kotlinx-io" }
-kotlinx-io-bytestring-jvm = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm", version.ref = "kotlinx-io" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
-kotlinx-datetime-jvm = { module = "org.jetbrains.kotlinx:kotlinx-datetime-jvm", version.ref = "kotlinx-datetime" }
 tomlkt = { module = "dev.eav.tomlkt:tomlkt", version.ref = "tomlkt" }
-tomlkt-jvm = { module = "dev.eav.tomlkt:tomlkt-jvm", version.ref = "tomlkt" }
 kaml = { module = "com.charleskorn.kaml:kaml", version.ref = "kaml" }
-kaml-jvm = { module = "com.charleskorn.kaml:kaml-jvm", version.ref = "kaml" }
-snakeyaml-engine-kmp-jvm = { module = "it.krzeminski:snakeyaml-engine-kmp-jvm", version.ref = "snakeyaml-engine-kmp" }
-okio-jvm = { module = "com.squareup.okio:okio-jvm", version.ref = "okio" }
-urlencoder-lib-jvm = { module = "net.thauvin.erik.urlencoder:urlencoder-lib-jvm", version.ref = "urlencoder-lib" }
+snakeyaml-engine-kmp = { module = "it.krzeminski:snakeyaml-engine-kmp", version.ref = "snakeyaml-engine-kmp" }
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+urlencoder-lib = { module = "net.thauvin.erik.urlencoder:urlencoder-lib", version.ref = "urlencoder-lib" }
 
 autoService-ksp = { module = "dev.zacsweers.autoservice:auto-service-ksp", version.ref = "autoService-ksp" }
 autoService-annotations = { module = "com.google.auto.service:auto-service-annotations", version.ref = "autoService-annotations" }
-kotlinforforge = { module = "thedarkcolour:kotlinforforge", version.ref = "kotlinforforge" }
 
 [bundles]
 runtime-jvm = [
 	"kotlin-stdlib",
 	"kotlin-reflect",
-	"kotlinx-coroutines-jvm",
-	"kotlinx-serialization-jvm",
-	"kotlinx-serialization-json-jvm",
-	"kotlinx-serialization-cbor-jvm",
-	"kotlinx-io-jvm",
-	"kotlinx-io-bytestring-jvm",
-	"kotlinx-datetime-jvm",
+	"kotlinx-coroutines",
+	"kotlinx-serialization",
+	"kotlinx-serialization-json",
+	"kotlinx-serialization-cbor",
+	"kotlinx-io",
+	"kotlinx-io-bytestring",
+	"kotlinx-datetime",
 ]
 runtime-jvm-forge = [
-	"kotlinx-io-jvm",
-	"kotlinx-io-bytestring-jvm",
-	"kotlinx-datetime-jvm",
+	"kotlinx-serialization-cbor",
+	"kotlinx-io",
+	"kotlinx-io-bytestring",
+	"kotlinx-datetime",
 ]
 
 [plugins]

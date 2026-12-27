@@ -81,15 +81,15 @@ internal object ScreenEventsImpl {
 		FabricScreenEvents.AFTER_INIT.register(
 			FabricEventPhases.SETUP,
 			FabricScreenEvents.AfterInit { _, screen, _, _ ->
-				FabricScreenEvents.beforeExtract(screen).register { targetScreen, graphics ->
+				FabricScreenEvents.beforeExtract(screen).register { targetScreen, graphics, mouseX, mouseY, tickDelta ->
 					beforeRender.invoke(
-						ScreenRenderEventContext(targetScreen, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks())
+						ScreenRenderEventContext(targetScreen, graphics, mouseX, mouseY, tickDelta)
 					)
 				}
 
-				FabricScreenEvents.afterExtract(screen).register { targetScreen, graphics ->
+				FabricScreenEvents.afterExtract(screen).register { targetScreen, graphics, mouseX, mouseY, tickDelta ->
 					afterRender.invoke(
-						ScreenRenderEventContext(targetScreen, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks())
+						ScreenRenderEventContext(targetScreen, graphics, mouseX, mouseY, tickDelta)
 					)
 				}
 

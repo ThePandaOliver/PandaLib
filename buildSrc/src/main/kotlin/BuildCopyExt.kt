@@ -77,7 +77,7 @@ internal fun Project.configureRootBuildCopy(defaultArchiveTask: TaskProvider<out
 	}
 }
 
-internal fun Project.setPrimaryBuildArchive(archiveTask: TaskProvider<out AbstractArchiveTask>) {
+fun Project.setPrimaryBuildArchive(archiveTask: TaskProvider<out AbstractArchiveTask>) {
 	val state = extensions.extraProperties[BUILD_COPY_STATE_KEY] as PandaBuildCopyState
 	state.primaryArchiveTask = archiveTask
 	state.sourceArchive.set(archiveTask.flatMap { it.archiveFile })

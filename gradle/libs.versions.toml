@@ -60,11 +60,6 @@ runtime-jvm = [
 	"kotlinx-io-jvm",
 	"kotlinx-io-bytestring-jvm",
 	"kotlinx-datetime-jvm",
-	"tomlkt-jvm",
-	"kaml-jvm",
-	"snakeyaml-engine-kmp-jvm",
-	"okio-jvm",
-	"urlencoder-lib-jvm",
 ]
 
 [plugins]

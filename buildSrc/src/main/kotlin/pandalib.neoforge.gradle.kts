@@ -48,7 +48,6 @@ val patchJarJarTask = tasks.register<PatchJarJarTask>("patchJarJar") {
 	inputDirs.from(jarJarTask.map { it.outputs.files })
 	outputDir.set(layout.buildDirectory.dir("generated/jarJarPatched"))
 	// Nested libraries that could share a module name with another mod's copy from a different group. Add `group:artifact`.
-	uniqueModuleNames.add("dev.eav.tomlkt:tomlkt-jvm")
 }
 
 val shadowJarTask = tasks.named<ShadowJar>("shadowJar") {

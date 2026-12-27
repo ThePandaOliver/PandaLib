@@ -50,7 +50,6 @@ import dev.pandasystems.pandalib.core.platform.Services
 import dev.pandasystems.pandalib.core.registry.DeferredRegistry
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.core.Registry
 import net.minecraft.core.RegistryAccess
@@ -274,7 +273,6 @@ class EventApiTest {
 		assertSame(commonEvents.commonSetup, ModLifecycleEvents.commonSetup)
 		assertSame(commonEvents.tagsLoaded, CommonLifecycleEvents.tagsLoaded)
 		assertSame(commonEvents.modifyCreativeTab, CreativeTabEvents.modifyContents)
-		assertSame(commonEvents.modifyDefaultItemComponents, ItemComponentEvents.modifyDefaultComponents)
 		assertSame(commonEvents.registerEntityAttributes, EntityAttributeEvents.registerAttributes)
 		assertSame(commonEvents.registerServerReloadListeners, ReloadListenerEvents.registerServerListeners)
 		assertSame(commonEvents.serverStarting, ServerLifecycleEvents.starting)
@@ -292,7 +290,6 @@ class EventApiTest {
 		assertSame(commonEvents.levelUnload, ServerLevelEvents.levelUnload)
 		assertSame(commonEvents.chunkLoad, ServerChunkEvents.chunkLoad)
 		assertSame(commonEvents.chunkUnload, ServerChunkEvents.chunkUnload)
-		assertSame(commonEvents.configurationStart, ServerConfigurationEvents.configurationStart)
 		assertSame(commonEvents.playerServerJoin, ServerPlayerEvents.playerServerJoin)
 		assertSame(commonEvents.playerServerLeave, ServerPlayerEvents.playerServerLeave)
 		assertSame(commonEvents.playerServerClone, ServerPlayerEvents.playerClone)
@@ -365,7 +362,6 @@ class EventApiTest {
 		override val commonSetup: Event<ModSetupEventContext> = event()
 		override val tagsLoaded: Event<TagsLoadedEventContext> = event()
 		override val modifyCreativeTab: Event<CreativeTabModifyEventContext> = event()
-		override val modifyDefaultItemComponents: Event<ModifyDefaultItemComponentsEventContext> = event()
 		override val registerEntityAttributes: Event<RegisterEntityAttributesEventContext> = event()
 		override val registerServerReloadListeners: Event<RegisterServerReloadListenersEventContext> = event()
 		override val serverTickPre: Event<ServerTickEventContext> = event()
@@ -383,7 +379,6 @@ class EventApiTest {
 		override val levelUnload: Event<ServerLevelEventContext> = event()
 		override val chunkLoad: Event<ServerChunkLoadEventContext> = event()
 		override val chunkUnload: Event<ServerChunkUnloadEventContext> = event()
-		override val configurationStart: Event<ServerConfigurationConnectionEventContext> = event()
 		override val playerServerJoin: Event<ServerPlayerConnectionEventContext> = event()
 		override val playerServerLeave: Event<ServerPlayerConnectionEventContext> = event()
 		override val playerServerClone: Event<ServerPlayerCloneEventContext> = event()
@@ -476,9 +471,9 @@ class EventApiTest {
 			provider: EntityRendererProvider<T>,
 		) = Unit
 
-		override fun <T : BlockEntity, S : BlockEntityRenderState> registerBlockEntityRenderer(
+		override fun <T : BlockEntity> registerBlockEntityRenderer(
 			type: Supplier<out BlockEntityType<out T>>,
-			provider: BlockEntityRendererProvider<T, S>,
+			provider: BlockEntityRendererProvider<T>,
 		) = Unit
 	}
 }

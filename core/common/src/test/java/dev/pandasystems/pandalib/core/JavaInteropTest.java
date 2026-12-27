@@ -22,14 +22,12 @@ import dev.pandasystems.pandalib.core.event.ExplosionDetonateEventContext;
 import dev.pandasystems.pandalib.core.event.ExplosionEvents;
 import dev.pandasystems.pandalib.core.event.ExplosionStartEventContext;
 import dev.pandasystems.pandalib.core.event.InteractionEventContext;
-import dev.pandasystems.pandalib.core.event.ItemComponentEvents;
 import dev.pandasystems.pandalib.core.event.LivingAfterDamageEventContext;
 import dev.pandasystems.pandalib.core.event.LivingAllowDamageEventContext;
 import dev.pandasystems.pandalib.core.event.LivingAllowDeathEventContext;
 import dev.pandasystems.pandalib.core.event.LivingDeathEventContext;
 import dev.pandasystems.pandalib.core.event.ModLifecycleEvents;
 import dev.pandasystems.pandalib.core.event.ModSetupEventContext;
-import dev.pandasystems.pandalib.core.event.ModifyDefaultItemComponentsEventContext;
 import dev.pandasystems.pandalib.core.event.PlayerAbortMiningEventContext;
 import dev.pandasystems.pandalib.core.event.PlayerAttackBlockEventContext;
 import dev.pandasystems.pandalib.core.event.PlayerAttackEntityEventContext;
@@ -50,8 +48,6 @@ import dev.pandasystems.pandalib.core.event.ReloadListenerEvents;
 import dev.pandasystems.pandalib.core.event.ServerChunkEvents;
 import dev.pandasystems.pandalib.core.event.ServerChunkLoadEventContext;
 import dev.pandasystems.pandalib.core.event.ServerChunkUnloadEventContext;
-import dev.pandasystems.pandalib.core.event.ServerConfigurationConnectionEventContext;
-import dev.pandasystems.pandalib.core.event.ServerConfigurationEvents;
 import dev.pandasystems.pandalib.core.event.ServerDatapackSyncEventContext;
 import dev.pandasystems.pandalib.core.event.ServerEntityEventContext;
 import dev.pandasystems.pandalib.core.event.ServerEntityEvents;
@@ -127,9 +123,9 @@ import dev.pandasystems.pandalib.core.registry.DeferredObject;
 import dev.pandasystems.pandalib.core.registry.DeferredRegistry;
 import dev.pandasystems.pandalib.core.registry.RegistryEntryFactory;
 import dev.pandasystems.pandalib.core.rendering.RendererRegistry;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.Commands;
@@ -137,9 +133,9 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -147,6 +143,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.junit.After;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
@@ -173,6 +170,12 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class JavaInteropTest {
+
+    @BeforeClass
+    public static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @After
     public void cleanupOverrides() {
@@ -304,26 +307,27 @@ public class JavaInteropTest {
         ExplosionEvents.getDetonate().subscribe(ctx -> { }).unsubscribe();
         ExplosionEvents.getAfterBlocks().subscribe(ctx -> {
             ctx.getLevel();
-            ctx.getCenter();
-            ctx.getRadius();
+            ctx.getExplosion();
             ctx.getAffectedBlocks();
         }).unsubscribe();
 
+        ResourceKey<Registry<CreativeModeTab>> tabRegistryKey = ResourceKey.createRegistryKey(
+            new ResourceLocation("minecraft", "creative_mode_tab")
+        );
         ResourceKey<CreativeModeTab> testTabKey = ResourceKey.create(
-            Registries.CREATIVE_MODE_TAB,
-            Identifier.fromNamespaceAndPath("javatest", "tab")
+            tabRegistryKey,
+            new ResourceLocation("javatest", "tab")
         );
         CreativeTabEvents.getModifyContents().subscribe(ctx -> { }).unsubscribe();
         CreativeTabEvents.modifyContents(testTabKey, ctx -> { }).unsubscribe();
         CreativeTabEvents.modifyContents(testTabKey, EventPriority.HIGH, ctx -> { }).unsubscribe();
-        ItemComponentEvents.getModifyDefaultComponents().subscribe(ctx -> { }).unsubscribe();
         EntityAttributeEvents.getRegisterAttributes().subscribe(ctx -> { }).unsubscribe();
         ReloadListenerEvents.getRegisterServerListeners().subscribe(ctx -> { }).unsubscribe();
 
         ClientModLifecycleEvents.getClientSetup().subscribe(ctx -> { }).unsubscribe();
         ClientReloadListenerEvents.getRegisterClientListeners().subscribe(ctx -> { }).unsubscribe();
         HudLayerEvents.getRegisterLayers().subscribe(ctx ->
-            ctx.addAfter(VanillaHudLayer.HOTBAR, Identifier.fromNamespaceAndPath("javatest", "hud"), (gfx, dt) -> { })
+            ctx.addAfter(VanillaHudLayer.HOTBAR, new ResourceLocation("javatest", "hud"), (gfx, dt) -> { })
         ).unsubscribe();
         KeyMappingEvents.getRegisterKeyMappings().subscribe(ctx -> { }).unsubscribe();
         MenuScreenEvents.getRegisterMenuScreens().subscribe(ctx -> { }).unsubscribe();
@@ -349,22 +353,6 @@ public class JavaInteropTest {
         ClientPlayerEvents.getPlayerJoin().subscribe(ctx -> { }).unsubscribe();
         ClientPlayerEvents.getPlayerLeave().subscribe(ctx -> { }).unsubscribe();
 
-        ServerConfigurationPacketListener dummyListener = (ServerConfigurationPacketListener) Proxy.newProxyInstance(
-            ServerConfigurationPacketListener.class.getClassLoader(),
-            new Class<?>[]{ServerConfigurationPacketListener.class},
-            (proxy, method, args) -> null
-        );
-        AtomicInteger configEvents = new AtomicInteger();
-        Subscription configSub = ServerConfigurationEvents.getConfigurationStart()
-            .subscribe(ctx -> configEvents.incrementAndGet());
-        ServerConfigurationEvents.getConfigurationStart()
-            .invoke(new ServerConfigurationConnectionEventContext(dummyListener));
-        assertEquals(1, configEvents.get());
-        configSub.unsubscribe();
-        ServerConfigurationEvents.getConfigurationStart()
-            .invoke(new ServerConfigurationConnectionEventContext(dummyListener));
-        assertEquals(1, configEvents.get());
-
         // Commands: @JvmOverloads default & explicit CommandSelection, void SAM listener
         AtomicBoolean allRan = new AtomicBoolean();
         AtomicBoolean dedicatedOnlyRan = new AtomicBoolean();
@@ -389,11 +377,11 @@ public class JavaInteropTest {
 
         // DeferredRegistry & DeferredObject (Supplier + BindListener SAM)
         ResourceKey<Registry<String>> registryKey = ResourceKey.createRegistryKey(
-            Identifier.fromNamespaceAndPath("javatest", "strings")
+            new ResourceLocation("javatest", "strings")
         );
         DeferredRegistry<String> strings = DeferredRegistry.create(registryKey);
-        Identifier entryId = Identifier.fromNamespaceAndPath("javatest", "example");
-        DeferredObject<String> obj = strings.register(entryId, key -> "bound:" + key.identifier());
+        ResourceLocation entryId = new ResourceLocation("javatest", "example");
+        DeferredObject<String> obj = strings.register(entryId, key -> "bound:" + key.location());
         AtomicReference<String> boundValue = new AtomicReference<>();
         obj.onBind(boundValue::set);
         strings.finalizeRegistration();
@@ -438,7 +426,6 @@ public class JavaInteropTest {
         final Event<ModSetupEventContext> commonSetup = EventKt.event();
         final Event<TagsLoadedEventContext> tagsLoaded = EventKt.event();
         final Event<CreativeTabModifyEventContext> modifyCreativeTab = EventKt.event();
-        final Event<ModifyDefaultItemComponentsEventContext> modifyDefaultItemComponents = EventKt.event();
         final Event<RegisterEntityAttributesEventContext> registerEntityAttributes = EventKt.event();
         final Event<RegisterServerReloadListenersEventContext> registerServerReloadListeners = EventKt.event();
         final Event<ServerTickEventContext> serverTickPre = EventKt.event();
@@ -456,7 +443,6 @@ public class JavaInteropTest {
         final Event<ServerLevelEventContext> levelUnload = EventKt.event();
         final Event<ServerChunkLoadEventContext> chunkLoad = EventKt.event();
         final Event<ServerChunkUnloadEventContext> chunkUnload = EventKt.event();
-        final Event<ServerConfigurationConnectionEventContext> configurationStart = EventKt.event();
         final Event<ServerPlayerConnectionEventContext> playerServerJoin = EventKt.event();
         final Event<ServerPlayerConnectionEventContext> playerServerLeave = EventKt.event();
         final Event<ServerPlayerCloneEventContext> playerServerClone = EventKt.event();
@@ -491,7 +477,6 @@ public class JavaInteropTest {
         @Override public Event<ModSetupEventContext> getCommonSetup() { return commonSetup; }
         @Override public Event<TagsLoadedEventContext> getTagsLoaded() { return tagsLoaded; }
         @Override public Event<CreativeTabModifyEventContext> getModifyCreativeTab() { return modifyCreativeTab; }
-        @Override public Event<ModifyDefaultItemComponentsEventContext> getModifyDefaultItemComponents() { return modifyDefaultItemComponents; }
         @Override public Event<RegisterEntityAttributesEventContext> getRegisterEntityAttributes() { return registerEntityAttributes; }
         @Override public Event<RegisterServerReloadListenersEventContext> getRegisterServerReloadListeners() { return registerServerReloadListeners; }
         @Override public Event<ServerTickEventContext> getServerTickPre() { return serverTickPre; }
@@ -509,7 +494,6 @@ public class JavaInteropTest {
         @Override public Event<ServerLevelEventContext> getLevelUnload() { return levelUnload; }
         @Override public Event<ServerChunkLoadEventContext> getChunkLoad() { return chunkLoad; }
         @Override public Event<ServerChunkUnloadEventContext> getChunkUnload() { return chunkUnload; }
-        @Override public Event<ServerConfigurationConnectionEventContext> getConfigurationStart() { return configurationStart; }
         @Override public Event<ServerPlayerConnectionEventContext> getPlayerServerJoin() { return playerServerJoin; }
         @Override public Event<ServerPlayerConnectionEventContext> getPlayerServerLeave() { return playerServerLeave; }
         @Override public Event<ServerPlayerCloneEventContext> getPlayerServerClone() { return playerServerClone; }
@@ -681,7 +665,7 @@ public class JavaInteropTest {
                 private final List<Runnable> pending = new ArrayList<>();
 
                 @Override
-                public <I extends T> DeferredObject<I> register(Identifier key, RegistryEntryFactory<T, ? extends I> provider) {
+                public <I extends T> DeferredObject<I> register(ResourceLocation key, RegistryEntryFactory<T, ? extends I> provider) {
                     CompletableDeferredObject<I> deferred = new CompletableDeferredObject<>(key);
                     pending.add(() -> deferred.bind(provider.create(ResourceKey.create(registryKey, key))));
                     return deferred;
@@ -758,9 +742,9 @@ public class JavaInteropTest {
         }
 
         @Override
-        public <T extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
+        public <T extends BlockEntity> void registerBlockEntityRenderer(
             Supplier<? extends BlockEntityType<? extends T>> type,
-            BlockEntityRendererProvider<T, S> provider
+            BlockEntityRendererProvider<T> provider
         ) {
         }
     }

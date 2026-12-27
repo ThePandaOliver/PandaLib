@@ -9,7 +9,7 @@ import dev.pandasystems.pandalib.core.event.ServerPlayerRespawnEventContext
 import dev.pandasystems.pandalib.core.event.ServerPlayerRespawnEventContextFabric
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.Level
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents as FabricServerEntityLevelChangeEvents
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents as FabricServerEntityLevelChangeEvents
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents as FabricServerPlayerEvents
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents as FabricPlayerBlockBreakEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents as FabricConnectionEvents
@@ -67,7 +67,7 @@ internal object ServerPlayerEventsImpl {
 	)
 
 	val playerServerChangeDimension: Event<ServerPlayerChangeDimensionEventContext> =
-		FabricServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.bindEvent(
+		FabricServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_WORLD.bindEvent(
 			createListener = { subInvoker ->
 				FabricServerEntityLevelChangeEvents.AfterPlayerChange { player, origin, destination ->
 					subInvoker(
@@ -80,11 +80,11 @@ internal object ServerPlayerEventsImpl {
 				}
 			},
 			onInvoke = { ctx, eventInvoker ->
-				val server = ctx.player.level().server
+				val server = ctx.player.level().server ?: return@bindEvent
 				val fromLevel = server.getLevel(ctx.from)
 				val toLevel = server.getLevel(ctx.to)
 				if (fromLevel != null && toLevel != null) {
-					eventInvoker.afterChangeLevel(ctx.player, fromLevel, toLevel)
+					eventInvoker.afterChangeWorld(ctx.player, fromLevel, toLevel)
 				}
 			}
 		)

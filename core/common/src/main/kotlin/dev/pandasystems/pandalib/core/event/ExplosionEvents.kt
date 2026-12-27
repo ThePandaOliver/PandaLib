@@ -4,46 +4,28 @@ import dev.pandasystems.pandalib.core.platform.CorePlatforms
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.entity.Entity
-import net.minecraft.world.level.ServerExplosion
+import net.minecraft.world.level.Explosion
 import net.minecraft.world.phys.Vec3
 import java.util.Collections
 
 data class ExplosionStartEventContext @JvmOverloads constructor(
 	val level: ServerLevel,
-	val explosion: ServerExplosion,
+	val explosion: Explosion,
 	override var isCanceled: Boolean = false,
-) : Cancellable {
-	val center: Vec3
-		get() = explosion.center()
-
-	val radius: Float
-		get() = explosion.radius()
-}
+) : Cancellable
 
 data class ExplosionDetonateEventContext(
 	val level: ServerLevel,
-	val explosion: ServerExplosion,
+	val explosion: Explosion,
 	val affectedBlocks: MutableList<BlockPos>,
 	val affectedEntities: MutableList<Entity>,
-) {
-	val center: Vec3
-		get() = explosion.center()
-
-	val radius: Float
-		get() = explosion.radius()
-}
+)
 
 data class ExplosionAfterBlocksEventContext(
 	val level: ServerLevel,
-	val explosion: ServerExplosion,
+	val explosion: Explosion,
 	val affectedBlocks: List<BlockPos>,
-) {
-	val center: Vec3
-		get() = explosion.center()
-
-	val radius: Float
-		get() = explosion.radius()
-}
+)
 
 object ExplosionEvents {
 	@JvmStatic
@@ -59,13 +41,13 @@ object ExplosionEvents {
 		get() = CorePlatforms.common.events.explosionAfterBlocks
 
 	@JvmStatic
-	fun dispatchStart(level: ServerLevel, explosion: ServerExplosion): Boolean =
+	fun dispatchStart(level: ServerLevel, explosion: Explosion): Boolean =
 		start.invoke(ExplosionStartEventContext(level, explosion)).isCanceled
 
 	@JvmStatic
 	fun dispatchDetonate(
 		level: ServerLevel,
-		explosion: ServerExplosion,
+		explosion: Explosion,
 		affectedBlocks: MutableList<BlockPos>,
 		affectedEntities: MutableList<Entity>,
 	) {
@@ -82,7 +64,7 @@ object ExplosionEvents {
 	@JvmStatic
 	fun dispatchAfterBlocks(
 		level: ServerLevel,
-		explosion: ServerExplosion,
+		explosion: Explosion,
 		affectedBlocks: List<BlockPos>,
 	) {
 		afterBlocks.invoke(

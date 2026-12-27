@@ -24,12 +24,12 @@ includeSubproject(":pandalib-config", "config")
 
 includeSubproject(":pandalib-core-common", "core/common")
 includeSubproject(":pandalib-core-fabric", "core/fabric")
-includeSubproject(":pandalib-core-neoforge", "core/neoforge")
+includeSubproject(":pandalib-core-forge", "core/forge")
 
 includeSubproject(":pandalib-networking-common", "networking/common")
 includeSubproject(":pandalib-networking-fabric", "networking/fabric")
-includeSubproject(":pandalib-networking-neoforge", "networking/neoforge")
+includeSubproject(":pandalib-networking-forge", "networking/forge")
 
 includeSubproject(":pandalib-common", "pandalib/common")
 includeSubproject(":pandalib-fabric", "pandalib/fabric")
-includeSubproject(":pandalib-neoforge", "pandalib/neoforge")
+includeSubproject(":pandalib-forge", "pandalib/forge")

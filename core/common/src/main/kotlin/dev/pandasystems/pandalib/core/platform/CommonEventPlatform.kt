@@ -12,7 +12,6 @@ import dev.pandasystems.pandalib.core.event.LivingAllowDamageEventContext
 import dev.pandasystems.pandalib.core.event.LivingAllowDeathEventContext
 import dev.pandasystems.pandalib.core.event.LivingDeathEventContext
 import dev.pandasystems.pandalib.core.event.ModSetupEventContext
-import dev.pandasystems.pandalib.core.event.ModifyDefaultItemComponentsEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAbortMiningEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAttackBlockEventContext
 import dev.pandasystems.pandalib.core.event.PlayerAttackEntityEventContext
@@ -28,7 +27,6 @@ import dev.pandasystems.pandalib.core.event.RegisterEntityAttributesEventContext
 import dev.pandasystems.pandalib.core.event.RegisterServerReloadListenersEventContext
 import dev.pandasystems.pandalib.core.event.ServerChunkLoadEventContext
 import dev.pandasystems.pandalib.core.event.ServerChunkUnloadEventContext
-import dev.pandasystems.pandalib.core.event.ServerConfigurationConnectionEventContext
 import dev.pandasystems.pandalib.core.event.ServerDatapackSyncEventContext
 import dev.pandasystems.pandalib.core.event.ServerEntityEventContext
 import dev.pandasystems.pandalib.core.event.ServerLevelEventContext
@@ -47,7 +45,6 @@ interface CommonEventPlatform {
 	val tagsLoaded: Event<TagsLoadedEventContext>
 
 	val modifyCreativeTab: Event<CreativeTabModifyEventContext>
-	val modifyDefaultItemComponents: Event<ModifyDefaultItemComponentsEventContext>
 	val registerEntityAttributes: Event<RegisterEntityAttributesEventContext>
 	val registerServerReloadListeners: Event<RegisterServerReloadListenersEventContext>
 
@@ -70,8 +67,6 @@ interface CommonEventPlatform {
 
 	val chunkLoad: Event<ServerChunkLoadEventContext>
 	val chunkUnload: Event<ServerChunkUnloadEventContext>
-
-	val configurationStart: Event<ServerConfigurationConnectionEventContext>
 
 	val playerServerJoin: Event<ServerPlayerConnectionEventContext>
 	val playerServerLeave: Event<ServerPlayerConnectionEventContext>

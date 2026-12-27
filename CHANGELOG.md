@@ -1,1 +1,1 @@
-* Fixed conflicting dependency between FzzyConfig and PandaLib
+* Fixed mixins not being loaded, causing some events not to fire.

@@ -45,13 +45,12 @@ internal object ScreenEventsImpl {
 	val beforeRender: Event<ScreenRenderEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.Render.Pre, ScreenRenderEventContext>(
 			convertToCtx = { event ->
-				val graphics = event.guiGraphics
 				ScreenRenderEventContext(
 					screen = event.screen,
-					graphics = graphics,
-					mouseX = graphics.mouseX(),
-					mouseY = graphics.mouseY(),
-					partialTick = graphics.partialTicks(),
+					graphics = event.guiGraphics,
+					mouseX = event.mouseX,
+					mouseY = event.mouseY,
+					partialTick = event.partialTick,
 				)
 			},
 		)
@@ -59,13 +58,12 @@ internal object ScreenEventsImpl {
 	val afterRender: Event<ScreenRenderEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.Render.Post, ScreenRenderEventContext>(
 			convertToCtx = { event ->
-				val graphics = event.guiGraphics
 				ScreenRenderEventContext(
 					screen = event.screen,
-					graphics = graphics,
-					mouseX = graphics.mouseX(),
-					mouseY = graphics.mouseY(),
-					partialTick = graphics.partialTicks(),
+					graphics = event.guiGraphics,
+					mouseX = event.mouseX,
+					mouseY = event.mouseY,
+					partialTick = event.partialTick,
 				)
 			},
 		)

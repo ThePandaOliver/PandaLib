@@ -45,17 +45,16 @@ import dev.pandasystems.pandalib.core.platform.CoreClientPlatform
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.minecraft.client.Minecraft
-import net.minecraft.client.core.registries.BuiltInClientRegistries
-import net.minecraft.client.core.registries.ClientRegistries
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
 import net.minecraft.client.renderer.entity.EntityRendererProvider
-import net.minecraft.core.Registry
-import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.client.renderer.entity.EntityRenderers
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.core.HolderLookup
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceKey
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.block.entity.BlockEntity
@@ -151,32 +150,19 @@ class FabricCoreClientPlatform : CoreClientPlatform {
 		type: Supplier<out EntityType<out T>>,
 		provider: EntityRendererProvider<T>,
 	) {
-		val entityType = type.get()
-		val key = BuiltInRegistries.ENTITY_TYPE.getKey(entityType)
-		Registry.register(
-			BuiltInClientRegistries.ENTITY_RENDERER,
-			ResourceKey.create(ClientRegistries.ENTITY_RENDERER, key),
-			provider,
-		)
+		EntityRenderers.register(type.get(), provider)
 	}
 
 	override fun <T : BlockEntity, S : BlockEntityRenderState> registerBlockEntityRenderer(
 		type: Supplier<out BlockEntityType<out T>>,
 		provider: BlockEntityRendererProvider<T, S>,
 	) {
-		val blockEntityType = type.get()
-		val key = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntityType)
-			?: error("Unregistered block entity type: $blockEntityType")
-		Registry.register(
-			BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
-			ResourceKey.create(ClientRegistries.BLOCK_ENTITY_RENDERER, key),
-			provider,
-		)
+		BlockEntityRenderers.register(type.get(), provider)
 	}
 
 	private class FabricClientCommandSourceAdapter(
 		val delegate: FabricClientCommandSource,
-	) : ClientCommandSource {
+	) : ClientCommandSource, SharedSuggestionProvider by delegate {
 		override val client: Minecraft get() = delegate.client
 		override val player: LocalPlayer get() = delegate.player
 		override val level: ClientLevel get() = delegate.level
@@ -187,5 +173,21 @@ class FabricCoreClientPlatform : CoreClientPlatform {
 
 		override fun sendFeedback(message: Component) = delegate.sendFeedback(message)
 		override fun sendError(message: Component) = delegate.sendError(message)
+
+		override fun getCustomTabSuggestions(): Collection<String> = delegate.customTabSuggestions
+		override fun getSelectedEntities(): Collection<String> = delegate.selectedEntities
+		override fun getRelevantCoordinates(): Collection<SharedSuggestionProvider.TextCoordinates> =
+			delegate.relevantCoordinates
+
+		override fun getAbsoluteCoordinates(): Collection<SharedSuggestionProvider.TextCoordinates> =
+			delegate.absoluteCoordinates
+
+		override fun suggestRegistryElements(
+			registry: HolderLookup<*>,
+			elements: SharedSuggestionProvider.ElementSuggestionType,
+			builder: SuggestionsBuilder,
+		) {
+			delegate.suggestRegistryElements(registry, elements, builder)
+		}
 	}
 }

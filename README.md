@@ -53,7 +53,7 @@ The library is written in Kotlin, and some APIs might not be fully supported by 
 
 | Support tier     | Game version | Updates                           | Release policy                                                                                                |
 |------------------|-------------:|-----------------------------------|---------------------------------------------------------------------------------------------------------------|
-| **Current**      |         26.2 | New features and bug fixes        | Updated whenever releases are ready. Builds may contain issues, which will be addressed in later updates.     |
+| **Current**      |         26.4.1 | New features and bug fixes        | Updated whenever releases are ready. Builds may contain issues, which will be addressed in later updates.     |
 | **Stable (LTS)** |       1.21.1 | Bug fixes and stabilised features | Bug fixes are prioritised. New features are added only after they have been tested and stabilised in Current. |
 | **Maintenance**  |       1.20.1 | Bug fixes only                    | No new features. Updates are limited to important bug fixes and compatibility fixes.                          |
 

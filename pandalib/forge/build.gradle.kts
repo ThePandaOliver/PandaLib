@@ -26,6 +26,10 @@ val testmod = sourceSets.create("testmod") {
 }
 
 legacyForge {
+	runs.configureEach {
+		// Dev runs have no jar manifest, so Mixin has to be told about the configs directly.
+		programArguments.addAll("--mixin.config", "pandalib-core-forge.mixins.json")
+	}
 	runs {
 		create("client") {
 			client()

@@ -175,7 +175,8 @@ private class NeoForgeModInfo(
 	override val isBuiltin: Boolean = id == "minecraft" || id == "neoforge"
 
 	override val rootPaths: List<Path> by lazy {
-		modFile?.contents?.contentRoots?.toList() ?: emptyList()
+		val root = modFile?.secureJar?.rootPath
+		if (root != null) listOf(root) else emptyList()
 	}
 
 	override val customProperties: Map<String, Any?> by lazy {
@@ -191,21 +192,14 @@ private class NeoForgeModInfo(
 				return candidate
 			}
 		}
-		val uri = modFile?.contents?.findFile(normalized)?.orElse(null) ?: return null
-		return try {
-			Path.of(uri)
-		} catch (_: FileSystemNotFoundException) {
-			null
-		} catch (_: IllegalArgumentException) {
-			null
-		}
+		val found = modFile?.findResource(normalized) ?: return null
+		return if (Files.exists(found)) found else null
 	}
 
 	override fun openResource(path: String): InputStream? {
-		val normalized = path.removePrefix("/")
-		if (normalized.isEmpty()) return null
+		val found = findPath(path) ?: return null
 		return try {
-			modFile?.contents?.openFile(normalized)
+			Files.newInputStream(found)
 		} catch (_: IOException) {
 			null
 		}
@@ -298,7 +292,7 @@ private class NeoForgeModImage(
 		openFromModFile(path)?.let { return it }
 
 		if (MinecraftRuntime.isClient && modFile != null) {
-			val packId = ResourcePackLoader.getPackName(modFile)
+			val packId = "mod:$modId"
 			ClientModResources.openPackRoot(packId, path)?.let { return it }
 		}
 
@@ -308,8 +302,10 @@ private class NeoForgeModImage(
 	private fun openFromModFile(relativePath: String): InputStream? {
 		val normalized = relativePath.removePrefix("/")
 		if (normalized.isEmpty()) return null
+		val found = modFile?.findResource(normalized) ?: return null
+		if (!Files.exists(found)) return null
 		return try {
-			modFile?.contents?.openFile(normalized)
+			Files.newInputStream(found)
 		} catch (_: IOException) {
 			null
 		}

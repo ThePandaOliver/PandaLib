@@ -7,7 +7,7 @@ import dev.pandasystems.pandalib.networking.client.ClientPlayNetworkManager;
 import dev.pandasystems.pandalib.networking.client.ClientPlayPacketHandler;
 import dev.pandasystems.pandalib.networking.codec.PacketCodec;
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import org.junit.After;
 import org.junit.Test;
@@ -44,13 +44,13 @@ public class NetworkingJavaInteropTest {
         };
 
         PacketType<String> playC2S = new PacketType<>(
-            Identifier.fromNamespaceAndPath("javatest", "play_c2s"),
+            ResourceLocation.fromNamespaceAndPath("javatest", "play_c2s"),
             PacketDirection.CLIENT_TO_SERVER,
             codec,
             NetworkPhase.PLAY
         );
         PacketType<String> configS2C = new PacketType<>(
-            Identifier.fromNamespaceAndPath("javatest", "config_s2c"),
+            ResourceLocation.fromNamespaceAndPath("javatest", "config_s2c"),
             PacketDirection.SERVER_TO_CLIENT,
             codec,
             NetworkPhase.CONFIGURATION

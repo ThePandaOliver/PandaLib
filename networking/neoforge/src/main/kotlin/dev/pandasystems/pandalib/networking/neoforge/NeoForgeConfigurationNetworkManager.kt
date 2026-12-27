@@ -11,13 +11,20 @@ import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+import net.neoforged.neoforge.network.handling.IPayloadHandler
 import net.neoforged.neoforge.network.registration.PayloadRegistrar
+import java.util.concurrent.ConcurrentHashMap
 
 internal object NeoForgeConfigurationNetworkManager {
 	private val packetTypes = mutableMapOf<Identifier, PacketType<*>>()
+	private val clientHandlers = ConcurrentHashMap<Identifier, IPayloadHandler<NeoForgePacketPayload>>()
 
 	private var registrar: PayloadRegistrar? = null
 	private val queuedRegistrations = mutableListOf<(PayloadRegistrar) -> Unit>()
+
+	internal fun registerClientHandler(id: Identifier, handler: IPayloadHandler<NeoForgePacketPayload>) {
+		clientHandlers[id] = handler
+	}
 
 	fun <T> sendToClient(
 		listener: ServerConfigurationPacketListener,
@@ -44,7 +51,9 @@ internal object NeoForgeConfigurationNetworkManager {
 		enqueueRegistration { reg ->
 			val payloadType = NeoForgePacketPayload.type(type.id)
 			val payloadCodec: StreamCodec<FriendlyByteBuf, NeoForgePacketPayload> = NeoForgePacketPayload.codec(payloadType)
-			reg.configurationToClient(payloadType, payloadCodec)
+			reg.configurationToClient(payloadType, payloadCodec) { payload, context ->
+				clientHandlers[type.id]?.handle(payload, context)
+			}
 		}
 	}
 

@@ -15,13 +15,20 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
 import net.neoforged.neoforge.network.PacketDistributor
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+import net.neoforged.neoforge.network.handling.IPayloadHandler
 import net.neoforged.neoforge.network.registration.PayloadRegistrar
+import java.util.concurrent.ConcurrentHashMap
 
 internal object NeoForgePlayNetworkManager {
 	private val packetTypes = mutableMapOf<Identifier, PacketType<*>>()
+	private val clientHandlers = ConcurrentHashMap<Identifier, IPayloadHandler<NeoForgePacketPayload>>()
 
 	private var registrar: PayloadRegistrar? = null
 	private val queuedRegistrations = mutableListOf<(PayloadRegistrar) -> Unit>()
+
+	internal fun registerClientHandler(id: Identifier, handler: IPayloadHandler<NeoForgePacketPayload>) {
+		clientHandlers[id] = handler
+	}
 
 	private val server: MinecraftServer? get() = ServerLifecycle.instance
 
@@ -59,7 +66,9 @@ internal object NeoForgePlayNetworkManager {
 		enqueueRegistration { reg ->
 			val payloadType = NeoForgePacketPayload.type(type.id)
 			val payloadCodec: StreamCodec<RegistryFriendlyByteBuf, NeoForgePacketPayload> = NeoForgePacketPayload.codec(payloadType)
-			reg.playToClient(payloadType, payloadCodec)
+			reg.playToClient(payloadType, payloadCodec) { payload, context ->
+				clientHandlers[type.id]?.handle(payload, context)
+			}
 		}
 	}
 

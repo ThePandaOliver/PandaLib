@@ -13,7 +13,7 @@ dependencies {
 	"shadowCommon"(project(":pandalib-networking-common")) { isTransitive = false }
 
 	api(project(":pandalib-core-common"))
-	api(project(":pandalib-core-fabric"))
+	api(project(":pandalib-core-fabric", configuration = "namedElements"))
 }
 
 tasks.processResources {

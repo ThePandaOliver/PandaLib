@@ -45,13 +45,12 @@ internal object ScreenEventsImpl {
 	val beforeRender: Event<ScreenRenderEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.Render.Pre, ScreenRenderEventContext>(
 			convertToCtx = { event ->
-				val graphics = event.guiGraphics
 				ScreenRenderEventContext(
 					screen = event.screen,
-					graphics = graphics,
-					mouseX = graphics.mouseX(),
-					mouseY = graphics.mouseY(),
-					partialTick = graphics.partialTicks(),
+					graphics = event.guiGraphics,
+					mouseX = event.mouseX,
+					mouseY = event.mouseY,
+					partialTick = event.partialTick,
 				)
 			},
 		)
@@ -59,13 +58,12 @@ internal object ScreenEventsImpl {
 	val afterRender: Event<ScreenRenderEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.Render.Post, ScreenRenderEventContext>(
 			convertToCtx = { event ->
-				val graphics = event.guiGraphics
 				ScreenRenderEventContext(
 					screen = event.screen,
-					graphics = graphics,
-					mouseX = graphics.mouseX(),
-					mouseY = graphics.mouseY(),
-					partialTick = graphics.partialTicks(),
+					graphics = event.guiGraphics,
+					mouseX = event.mouseX,
+					mouseY = event.mouseY,
+					partialTick = event.partialTick,
 				)
 			},
 		)
@@ -77,7 +75,7 @@ internal object ScreenEventsImpl {
 
 	val keyPressed: Event<ScreenKeyEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.KeyPressed.Pre, ScreenKeyEventContext>(
-			convertToCtx = { event -> ScreenKeyEventContext(event.screen, event.keyEvent) },
+			convertToCtx = { event -> ScreenKeyEventContext(event.screen, event.keyCode, event.scanCode, event.modifiers) },
 			afterListener = { event, ctx ->
 				if (ctx.isCanceled) {
 					event.isCanceled = true
@@ -87,7 +85,7 @@ internal object ScreenEventsImpl {
 
 	val keyReleased: Event<ScreenKeyEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.KeyReleased.Pre, ScreenKeyEventContext>(
-			convertToCtx = { event -> ScreenKeyEventContext(event.screen, event.keyEvent) },
+			convertToCtx = { event -> ScreenKeyEventContext(event.screen, event.keyCode, event.scanCode, event.modifiers) },
 			afterListener = { event, ctx ->
 				if (ctx.isCanceled) {
 					event.isCanceled = true
@@ -97,7 +95,7 @@ internal object ScreenEventsImpl {
 
 	val charTyped: Event<ScreenCharTypedEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.CharacterTyped.Pre, ScreenCharTypedEventContext>(
-			convertToCtx = { event -> ScreenCharTypedEventContext(event.screen, event.characterEvent) },
+			convertToCtx = { event -> ScreenCharTypedEventContext(event.screen, event.codePoint, event.modifiers) },
 			afterListener = { event, ctx ->
 				if (ctx.isCanceled) {
 					event.isCanceled = true
@@ -107,7 +105,7 @@ internal object ScreenEventsImpl {
 
 	val mouseClicked: Event<ScreenMouseButtonEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.MouseButtonPressed.Pre, ScreenMouseButtonEventContext>(
-			convertToCtx = { event -> ScreenMouseButtonEventContext(event.screen, event.mouseButtonEvent) },
+			convertToCtx = { event -> ScreenMouseButtonEventContext(event.screen, event.mouseX, event.mouseY, event.button) },
 			afterListener = { event, ctx ->
 				if (ctx.isCanceled) {
 					event.isCanceled = true
@@ -117,7 +115,7 @@ internal object ScreenEventsImpl {
 
 	val mouseReleased: Event<ScreenMouseButtonEventContext> =
 		NeoForge.EVENT_BUS.bindFilteredEvent<ScreenEvent.MouseButtonReleased.Pre, ScreenMouseButtonEventContext>(
-			convertToCtx = { event -> ScreenMouseButtonEventContext(event.screen, event.mouseButtonEvent) },
+			convertToCtx = { event -> ScreenMouseButtonEventContext(event.screen, event.mouseX, event.mouseY, event.button) },
 			afterListener = { event, ctx ->
 				if (ctx.isCanceled) {
 					event.isCanceled = true

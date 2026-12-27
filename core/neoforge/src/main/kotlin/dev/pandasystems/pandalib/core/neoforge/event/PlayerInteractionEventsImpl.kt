@@ -75,7 +75,7 @@ internal object PlayerInteractionEventsImpl {
 				level = event.level,
 				hand = event.hand,
 				target = event.target,
-				hitResult = EntityHitResult(event.target, event.target.position().add(event.location)),
+				hitResult = EntityHitResult(event.target),
 			)
 		},
 		afterListener = { event, ctx ->

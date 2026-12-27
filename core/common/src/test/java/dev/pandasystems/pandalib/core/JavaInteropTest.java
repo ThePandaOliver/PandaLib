@@ -129,7 +129,6 @@ import dev.pandasystems.pandalib.core.registry.RegistryEntryFactory;
 import dev.pandasystems.pandalib.core.rendering.RendererRegistry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.Commands;
@@ -138,7 +137,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -311,7 +310,7 @@ public class JavaInteropTest {
 
         ResourceKey<CreativeModeTab> testTabKey = ResourceKey.create(
             Registries.CREATIVE_MODE_TAB,
-            Identifier.fromNamespaceAndPath("javatest", "tab")
+            ResourceLocation.fromNamespaceAndPath("javatest", "tab")
         );
         CreativeTabEvents.getModifyContents().subscribe(ctx -> { }).unsubscribe();
         CreativeTabEvents.modifyContents(testTabKey, ctx -> { }).unsubscribe();
@@ -323,7 +322,7 @@ public class JavaInteropTest {
         ClientModLifecycleEvents.getClientSetup().subscribe(ctx -> { }).unsubscribe();
         ClientReloadListenerEvents.getRegisterClientListeners().subscribe(ctx -> { }).unsubscribe();
         HudLayerEvents.getRegisterLayers().subscribe(ctx ->
-            ctx.addAfter(VanillaHudLayer.HOTBAR, Identifier.fromNamespaceAndPath("javatest", "hud"), (gfx, dt) -> { })
+            ctx.addAfter(VanillaHudLayer.HOTBAR, ResourceLocation.fromNamespaceAndPath("javatest", "hud"), (gfx, dt) -> { })
         ).unsubscribe();
         KeyMappingEvents.getRegisterKeyMappings().subscribe(ctx -> { }).unsubscribe();
         MenuScreenEvents.getRegisterMenuScreens().subscribe(ctx -> { }).unsubscribe();
@@ -389,11 +388,11 @@ public class JavaInteropTest {
 
         // DeferredRegistry & DeferredObject (Supplier + BindListener SAM)
         ResourceKey<Registry<String>> registryKey = ResourceKey.createRegistryKey(
-            Identifier.fromNamespaceAndPath("javatest", "strings")
+            ResourceLocation.fromNamespaceAndPath("javatest", "strings")
         );
         DeferredRegistry<String> strings = DeferredRegistry.create(registryKey);
-        Identifier entryId = Identifier.fromNamespaceAndPath("javatest", "example");
-        DeferredObject<String> obj = strings.register(entryId, key -> "bound:" + key.identifier());
+        ResourceLocation entryId = ResourceLocation.fromNamespaceAndPath("javatest", "example");
+        DeferredObject<String> obj = strings.register(entryId, key -> "bound:" + key.location());
         AtomicReference<String> boundValue = new AtomicReference<>();
         obj.onBind(boundValue::set);
         strings.finalizeRegistration();
@@ -681,7 +680,7 @@ public class JavaInteropTest {
                 private final List<Runnable> pending = new ArrayList<>();
 
                 @Override
-                public <I extends T> DeferredObject<I> register(Identifier key, RegistryEntryFactory<T, ? extends I> provider) {
+                public <I extends T> DeferredObject<I> register(ResourceLocation key, RegistryEntryFactory<T, ? extends I> provider) {
                     CompletableDeferredObject<I> deferred = new CompletableDeferredObject<>(key);
                     pending.add(() -> deferred.bind(provider.create(ResourceKey.create(registryKey, key))));
                     return deferred;
@@ -758,9 +757,9 @@ public class JavaInteropTest {
         }
 
         @Override
-        public <T extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
+        public <T extends BlockEntity> void registerBlockEntityRenderer(
             Supplier<? extends BlockEntityType<? extends T>> type,
-            BlockEntityRendererProvider<T, S> provider
+            BlockEntityRendererProvider<T> provider
         ) {
         }
     }

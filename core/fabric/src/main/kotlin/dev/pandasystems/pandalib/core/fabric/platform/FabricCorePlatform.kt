@@ -238,8 +238,8 @@ class FabricCorePlatform : CorePlatform {
 
 			@Suppress("UNCHECKED_CAST")
 			private val targetRegistry: Registry<T> by lazy {
-				(BuiltInRegistries.REGISTRY.getValue(registryKey.identifier()) as? Registry<T>)
-					?: error("Registry '${registryKey.identifier()}' not found in BuiltInRegistries.")
+				(BuiltInRegistries.REGISTRY.get(registryKey.location()) as? Registry<T>)
+					?: error("Registry '${registryKey.location()}' not found in BuiltInRegistries.")
 			}
 
 			override fun <I : T> register(key: Identifier, provider: RegistryEntryFactory<T, I>): DeferredObject<I> {

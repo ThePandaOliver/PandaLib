@@ -89,11 +89,11 @@ import java.util.concurrent.ConcurrentHashMap
 class NeoForgeCorePlatform : CorePlatform {
 	override val runtime: CorePlatform.RuntimeInfo = CorePlatform.RuntimeInfo(
 		type = RuntimeType.NEO_FORGE,
-		environment = when (FMLEnvironment.getDist()) {
+		environment = when (FMLEnvironment.dist) {
 			Dist.CLIENT -> RuntimeEnvironment.CLIENT
 			Dist.DEDICATED_SERVER -> RuntimeEnvironment.SERVER
 		},
-		isDevelopmentEnvironment = !FMLEnvironment.isProduction(),
+		isDevelopmentEnvironment = !FMLEnvironment.production,
 	)
 
 	override val paths: CorePlatform.PathsInfo = CorePlatform.PathsInfo(

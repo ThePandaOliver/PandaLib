@@ -1,3 +1,4 @@
+import org.gradle.api.JavaVersion
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.jvm.tasks.Jar
@@ -34,13 +35,15 @@ dependencies {
 }
 
 extensions.configure<JavaPluginExtension> {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
 	toolchain {
-		languageVersion.set(JavaLanguageVersion.of(25))
+		languageVersion.set(JavaLanguageVersion.of(21))
 	}
 }
 
 extensions.configure<KotlinJvmProjectExtension> {
-	jvmToolchain(25)
+	jvmToolchain(21)
 }
 
 configureRootBuildCopy(tasks.named<Jar>("jar"))

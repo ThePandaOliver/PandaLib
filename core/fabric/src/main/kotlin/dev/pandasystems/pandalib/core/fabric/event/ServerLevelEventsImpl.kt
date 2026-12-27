@@ -3,7 +3,7 @@ package dev.pandasystems.pandalib.core.fabric.event
 import dev.pandasystems.pandalib.core.event.Event
 import dev.pandasystems.pandalib.core.event.ServerLevelEventContext
 import net.minecraft.server.level.ServerLevel
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents as FabricServerLevelEvents
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents as FabricServerLevelEvents
 
 internal object ServerLevelEventsImpl {
 	val levelLoad: Event<ServerLevelEventContext> = FabricServerLevelEvents.LOAD.bindEvent(
@@ -14,7 +14,7 @@ internal object ServerLevelEventsImpl {
 		},
 		onInvoke = { ctx, eventInvoker ->
 			val serverLevel = ctx.level as ServerLevel
-			eventInvoker.onLevelLoad(serverLevel.server, serverLevel)
+			eventInvoker.onWorldLoad(serverLevel.server, serverLevel)
 		}
 	)
 
@@ -26,7 +26,7 @@ internal object ServerLevelEventsImpl {
 		},
 		onInvoke = { ctx, eventInvoker ->
 			val serverLevel = ctx.level as ServerLevel
-			eventInvoker.onLevelUnload(serverLevel.server, serverLevel)
+			eventInvoker.onWorldUnload(serverLevel.server, serverLevel)
 		}
 	)
 }

@@ -28,9 +28,9 @@ internal object ServerTickEventsImpl {
 		}
 	)
 
-	val preServerLevelTick: Event<ServerLevelTickEventContext> = FabricServerTickEvents.START_LEVEL_TICK.bindEvent(
+	val preServerLevelTick: Event<ServerLevelTickEventContext> = FabricServerTickEvents.START_WORLD_TICK.bindEvent(
 		createListener = { subInvoker ->
-			FabricServerTickEvents.StartLevelTick { level ->
+			FabricServerTickEvents.StartWorldTick { level ->
 				subInvoker(ServerLevelTickEventContext(level))
 			}
 		},
@@ -39,9 +39,9 @@ internal object ServerTickEventsImpl {
 		}
 	)
 
-	val postServerLevelTick: Event<ServerLevelTickEventContext> = FabricServerTickEvents.END_LEVEL_TICK.bindEvent(
+	val postServerLevelTick: Event<ServerLevelTickEventContext> = FabricServerTickEvents.END_WORLD_TICK.bindEvent(
 		createListener = { subInvoker ->
-			FabricServerTickEvents.EndLevelTick { level ->
+			FabricServerTickEvents.EndWorldTick { level ->
 				subInvoker(ServerLevelTickEventContext(level))
 			}
 		},

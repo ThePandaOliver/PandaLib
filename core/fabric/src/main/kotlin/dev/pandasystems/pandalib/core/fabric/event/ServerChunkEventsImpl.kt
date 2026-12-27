@@ -8,12 +8,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents as FabricSer
 internal object ServerChunkEventsImpl {
 	val chunkLoad: Event<ServerChunkLoadEventContext> = FabricServerChunkEvents.CHUNK_LOAD.bindEvent(
 		createListener = { subInvoker ->
-			FabricServerChunkEvents.Load { level, chunk, generated ->
-				subInvoker(ServerChunkLoadEventContext(level, chunk, isNewChunk = generated))
+			FabricServerChunkEvents.Load { level, chunk ->
+				subInvoker(ServerChunkLoadEventContext(level, chunk, isNewChunk = false))
 			}
 		},
 		onInvoke = { ctx, eventInvoker ->
-			eventInvoker.onChunkLoad(ctx.level, ctx.chunk, ctx.isNewChunk)
+			eventInvoker.onChunkLoad(ctx.level, ctx.chunk)
 		}
 	)
 

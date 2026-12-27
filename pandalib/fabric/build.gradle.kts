@@ -31,9 +31,9 @@ dependencies {
 
 	api(project(":pandalib-config"))
 	api(project(":pandalib-core-common"))
-	api(project(":pandalib-core-fabric"))
+	api(project(":pandalib-core-fabric", configuration = "namedElements"))
 	api(project(":pandalib-networking-common"))
-	api(project(":pandalib-networking-fabric"))
+	api(project(":pandalib-networking-fabric", configuration = "namedElements"))
 
 	"include"(project(":pandalib-config"))
 	"include"(project(":pandalib-core-fabric"))
@@ -48,33 +48,33 @@ loom {
 	runs {
 		named("client") {
 			client()
-			displayName = "Fabric Client"
+			configName = "Fabric Client"
 			ideConfigFolder = "Fabric"
-			generateRunConfig = true
-			runDirectory = rootProject.file(".runs/client")
+			ideConfigGenerated(true)
+			runDir("../../.runs/client")
 		}
 		named("server") {
 			server()
-			displayName = "Fabric Server"
+			configName = "Fabric Server"
 			ideConfigFolder = "Fabric"
-			generateRunConfig = true
-			runDirectory = rootProject.file(".runs/server")
+			ideConfigGenerated(true)
+			runDir("../../.runs/server")
 		}
 		create("testmodClient") {
 			client()
-			sourceSet = "testmod"
-			displayName = "Test Fabric Client"
+			source(testmod)
+			configName = "Test Fabric Client"
 			ideConfigFolder = "Test Fabric"
-			generateRunConfig = true
-			runDirectory = rootProject.file(".runs/client")
+			ideConfigGenerated(true)
+			runDir("../../.runs/client")
 		}
 		create("testmodServer") {
 			server()
-			sourceSet = "testmod"
-			displayName = "Test Fabric Server"
+			source(testmod)
+			configName = "Test Fabric Server"
 			ideConfigFolder = "Test Fabric"
-			generateRunConfig = true
-			runDirectory = rootProject.file(".runs/server")
+			ideConfigGenerated(true)
+			runDir("../../.runs/server")
 		}
 	}
 }

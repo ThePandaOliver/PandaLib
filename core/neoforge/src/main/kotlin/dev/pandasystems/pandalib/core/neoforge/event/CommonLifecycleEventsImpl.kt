@@ -9,8 +9,8 @@ internal object CommonLifecycleEventsImpl {
 	val tagsLoaded: Event<TagsLoadedEventContext> = NeoForge.EVENT_BUS.bindFilteredEvent<TagsUpdatedEvent, TagsLoadedEventContext>(
 		convertToCtx = { event ->
 			TagsLoadedEventContext(
-				registries = event.registries,
-				client = event is TagsUpdatedEvent.ClientPacketReceived,
+				registries = event.registryAccess,
+				client = event.updateCause == TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED,
 			)
 		}
 	)

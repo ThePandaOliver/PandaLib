@@ -12,8 +12,8 @@ import net.minecraft.world.item.Item
 
 object CommonTestMod {
 	val items = DeferredRegistry.create(Registries.ITEM)
-	val testItem = items.register(id("pandalib_test", "test_item")) { key ->
-		Item(Item.Properties().setId(key))
+	val testItem = items.register(id("pandalib_test", "test_item")) { _ ->
+		Item(Item.Properties())
 	}
 
 	fun init() {

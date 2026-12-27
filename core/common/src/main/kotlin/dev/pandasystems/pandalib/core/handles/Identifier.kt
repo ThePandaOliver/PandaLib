@@ -1,6 +1,6 @@
 package dev.pandasystems.pandalib.core.handles
 
-import net.minecraft.resources.Identifier as MCIdentifier
+import net.minecraft.resources.ResourceLocation as MCIdentifier
 
 typealias Identifier = MCIdentifier
 

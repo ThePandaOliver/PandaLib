@@ -47,7 +47,7 @@ internal class NeoForgeModConfigScreenPlatform : ModConfigScreenPlatform {
 		}
 		val container = ModList.get()?.getModContainerById(modId)?.orElse(null) ?: return null
 		val extension = container.getCustomExtension(IConfigScreenFactory::class.java).orElse(null) ?: return null
-		val resolvedParent = parent ?: Minecraft.getInstance().gui.screen() ?: return null
+		val resolvedParent = parent ?: Minecraft.getInstance().screen ?: return null
 		return extension.createScreen(container, resolvedParent)
 	}
 

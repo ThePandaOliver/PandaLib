@@ -1,7 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.jvm.tasks.Jar
-import org.gradle.language.jvm.tasks.ProcessResources
 
 plugins {
 	id("pandalib.kotlin")
@@ -49,6 +47,8 @@ val patchJarJarTask = tasks.register<PatchJarJarTask>("patchJarJar") {
 	dependsOn(jarJarTask)
 	inputDirs.from(jarJarTask.map { it.outputs.files })
 	outputDir.set(layout.buildDirectory.dir("generated/jarJarPatched"))
+	// Nested libraries that could share a module name with another mod's copy from a different group. Add `group:artifact`.
+	uniqueModuleNames.add("dev.eav.tomlkt:tomlkt-jvm")
 }
 
 val shadowJarTask = tasks.named<ShadowJar>("shadowJar") {

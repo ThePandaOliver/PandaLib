@@ -74,8 +74,8 @@ fun Project.configureModPublish(loader: String) {
 				projectId.set(curseforgeId)
 				accessToken.set(providers.environmentVariable("CURSEFORGE_TOKEN"))
 				minecraftVersions.add(mcVersion)
-				clientRequired.set(true)
-				serverRequired.set(true)
+				client.set(true)
+				server.set(true)
 				if (loader.equals("fabric", ignoreCase = true)) {
 					requires("fabric-api")
 				} else if (loader.equals("forge", ignoreCase = true)) {
